@@ -1,5 +1,5 @@
-import { AxiosError, AxiosHeaders } from 'axios';
-import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { HttpError } from '../api/http.ts';
+import type { HttpRequest, HttpResponse, Transport } from '../api/http.ts';
 
 /**
  * An in-memory GitHub for tests. It follows GitHub's documented behaviour for the
@@ -16,6 +16,7 @@ interface Commit {
   tree: string;
   parents: string[];
   message: string;
+  date: string;
 }
 interface Failure {
   match: RegExp;
@@ -73,7 +74,7 @@ export function createFakeGithub(initial: Record<string, string> | null = {}) {
   };
   const storeCommit = (tree: string, parents: string[], message: string) => {
     const sha = idFor(`commit:${tree}:${parents}:${message}:${commits.size}`);
-    const commit = { sha, tree, parents, message };
+    const commit = { sha, tree, parents, message, date: new Date().toISOString() };
     commits.set(sha, commit);
     return commit;
   };
@@ -99,7 +100,49 @@ export function createFakeGithub(initial: Record<string, string> | null = {}) {
     if (!head) throw new Refusal(409, 'Git Repository is empty.');
   };
 
-  const answer = (method: string, path: string, body: Record<string, unknown>): { status: number; data: unknown } => {
+  /** Newest first, following the first parent. */
+  const history = (from: string | null) => {
+    const all: Commit[] = [];
+    for (let sha = from; sha; sha = commits.get(sha)!.parents[0] ?? null) all.push(commits.get(sha)!);
+    return all;
+  };
+  const entryAt = (commit: Commit | undefined, path: string) => commit && trees.get(commit.tree)!.get(path);
+
+  const answer = (method: string, path: string, body: Record<string, unknown>, query: HttpRequest['params'] = {}): { status: number; data: unknown } => {
+    const params = Object.fromEntries(Object.entries(query).map(([name, value]) => [name, value === undefined ? '' : String(value)]));
+    if (method === 'GET' && path === 'commits') {
+      requireHistory();
+      const page = Number(params.page || 1);
+      const size = Number(params.per_page || 30);
+      const touched = history(head).filter(
+        (commit) => !params.path || entryAt(commit, params.path)?.sha !== entryAt(commits.get(commit.parents[0]), params.path)?.sha,
+      );
+      return {
+        status: 200,
+        data: touched.slice((page - 1) * size, page * size).map(({ sha, message, parents, date }) => ({
+          sha, html_url: `https://github.com/me/bucket/commit/${sha}`, commit: { message, committer: { date } }, parents: parents.map((parent) => ({ sha: parent })),
+        })),
+      };
+    }
+    if (method === 'GET' && path.startsWith('commits/')) {
+      const commit = commits.get(path.slice('commits/'.length));
+      if (!commit) throw new Refusal(404, 'Not Found');
+      const before = trees.get(commits.get(commit.parents[0])?.tree ?? EMPTY_TREE)!;
+      const after = trees.get(commit.tree)!;
+      const changed = [...after].filter(([file, entry]) => before.get(file)?.sha !== entry.sha);
+      return { status: 200, data: { files: changed.map(([filename, entry]) => ({ filename, sha: entry.sha, status: before.has(filename) ? 'modified' : 'added' })) } };
+    }
+    if (method === 'GET' && path.startsWith('git/blobs/')) {
+      const content = blobs.get(path.slice('git/blobs/'.length));
+      if (content === undefined) throw new Refusal(404, 'Not Found');
+      return { status: 200, data: content };
+    }
+    if (method === 'GET' && path.startsWith('contents/')) {
+      const wanted = path.slice('contents/'.length);
+      const entry = entryAt(commits.get(params.ref) ?? commits.get(head ?? ''), wanted);
+      if (!entry) throw new Refusal(404, 'Not Found');
+      return { status: 200, data: { path: wanted, name: wanted.split('/').pop(), sha: entry.sha, size: blobs.get(entry.sha)!.length, type: 'file' } };
+    }
     if (method === 'GET' && path.startsWith('git/ref/heads/')) {
       requireHistory();
       if (path !== 'git/ref/heads/main') throw new Refusal(404, 'Not Found');
@@ -108,7 +151,7 @@ export function createFakeGithub(initial: Record<string, string> | null = {}) {
     if (method === 'GET' && path.startsWith('git/commits/')) {
       const commit = commits.get(path.slice('git/commits/'.length));
       if (!commit) throw new Refusal(404, 'Not Found');
-      return { status: 200, data: { sha: commit.sha, tree: { sha: commit.tree } } };
+      return { status: 200, data: { sha: commit.sha, message: commit.message, tree: { sha: commit.tree }, parents: commit.parents.map((sha) => ({ sha })) } };
     }
     if (method === 'GET' && path.startsWith('git/trees/')) {
       const wanted = path.slice('git/trees/'.length);
@@ -178,15 +221,14 @@ export function createFakeGithub(initial: Record<string, string> | null = {}) {
     throw new Error(`The fake GitHub has no answer for ${method} ${path}`);
   };
 
-  const respond = (config: InternalAxiosRequestConfig, status: number, data: unknown, headers: Record<string, string> = {}): AxiosResponse => {
-    const response: AxiosResponse = { data, status, statusText: '', headers: new AxiosHeaders(headers), config };
+  const respond = (status: number, data: unknown, headers: Record<string, string> = {}): HttpResponse => {
+    const response = { data, status, headers };
     if (status < 400) return response;
-    throw new AxiosError(`Request failed with status code ${status}`, 'ERR_BAD_REQUEST', config, null, response);
+    throw new HttpError(`Request failed with status code ${status}`, response);
   };
 
-  const adapter: AxiosAdapter = async (config) => {
-    const method = (config.method ?? 'get').toUpperCase();
-    const path = decodeURIComponent((config.url ?? '').replace(/^\/repos\/[^/]+\/[^/]+\//, ''));
+  const transport: Transport = async ({ method, url, body, params, onSent }) => {
+    const path = decodeURIComponent(url.replace(/^.*?\/repos\/[^/]+\/[^/]+\//, ''));
     const name = `${method} ${path}`;
     requests.push(name);
 
@@ -194,29 +236,29 @@ export function createFakeGithub(initial: Record<string, string> | null = {}) {
     if (isBlob) {
       activeBlobs++;
       mostBlobsAtOnce = Math.max(mostBlobsAtOnce, activeBlobs);
-      config.onUploadProgress?.({ loaded: 50, total: 100, bytes: 50, lengthComputable: true });
+      onSent?.(0.5);
       await new Promise((resolve) => setTimeout(resolve, 2));
       activeBlobs--;
     }
 
     const index = failures.findIndex((failure) => failure.match.test(name));
     const failure = index === -1 ? null : failures.splice(index, 1)[0];
-    if (failure?.drop === 'before') throw new AxiosError('Network Error', 'ERR_NETWORK', config);
-    if (failure?.status) return respond(config, failure.status, { message: failure.message ?? '' }, failure.headers);
+    if (failure?.drop === 'before') throw new HttpError('Network Error');
+    if (failure?.status) return respond(failure.status, { message: failure.message ?? '' }, failure.headers);
 
     let result: { status: number; data: unknown };
     try {
-      result = answer(method, path, config.data ? JSON.parse(config.data) : {});
+      result = answer(method, path, (body ?? {}) as Record<string, unknown>, params);
     } catch (error) {
-      if (error instanceof Refusal) return respond(config, error.status, { message: error.message });
+      if (error instanceof Refusal) return respond(error.status, { message: error.message });
       throw error;
     }
-    if (failure?.drop === 'after') throw new AxiosError('Network Error', 'ERR_NETWORK', config);
-    return respond(config, result.status, result.data);
+    if (failure?.drop === 'after') throw new HttpError('Network Error');
+    return respond(result.status, result.data);
   };
 
   return {
-    adapter,
+    transport,
     /** Every commit since the fake was created, oldest first. */
     commits: log,
     requests,

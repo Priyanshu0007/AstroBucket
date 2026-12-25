@@ -10,43 +10,22 @@ export interface GithubFile {
   path: string;
   sha: string;
   size: number;
-  url: string;
-  html_url: string;
-  git_url: string;
-  download_url: string;
   type: 'file' | 'dir';
 }
 
 export interface GithubRepo {
   id: number;
   name: string;
-  full_name: string;
+  owner: { login: string };
   default_branch: string;
   description: string | null;
   private: boolean;
   html_url: string;
-  stargazers_count: number;
-}
-
-export interface GithubRawRepo {
-  id: number;
-  name: string;
-  full_name: string;
-  default_branch?: string;
-  description: string | null;
-  private: boolean;
-  html_url: string;
-  stargazers_count?: number;
-  owner: {
-    login: string;
-  };
+  permissions?: { push?: boolean };
 }
 
 export interface GithubProfile {
   login: string;
-  avatar_url: string;
-  name: string | null;
-  html_url: string;
 }
 
 export interface GithubTreeItem {
@@ -55,5 +34,4 @@ export interface GithubTreeItem {
   sha: string;
   type: 'blob' | 'tree';
   size?: number;
-  url?: string;
 }

@@ -1,0 +1,39 @@
+/* Colour means something here. Mint is selected or live, coral adds, and each kind of file has its own. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #111613);
+  --soft: light-dark(#f1f4f2, #1c2420);
+  --soft-2: light-dark(#e4e9e6, #2a3530);
+  --ink: light-dark(#17221d, #eef5f1);
+  --on-ink: light-dark(#ffffff, #111613);
+  --quiet: light-dark(#56645d, #a0b0a8);
+  --mint: light-dark(#bdf0d3, #17503a);
+  --mint-ink: light-dark(#0f3d28, #c9f7de);
+  --mint-well: light-dark(#ffffff, #0f2c20);
+  --coral: #ff7a59;
+  --coral-ink: #2b0d04;
+  --sky: light-dark(#cbe3ff, #173f69);
+  --sky-ink: light-dark(#0c3563, #d3e8ff);
+  --pink: light-dark(#ffd3e2, #662440);
+  --pink-ink: light-dark(#661636, #ffdbe7);
+  --butter: light-dark(#ffeaa0, #574609);
+  --butter-ink: light-dark(#4c3900, #ffeeb0);
+  --lilac: light-dark(#ddd6ff, #3d3080);
+  --lilac-ink: light-dark(#30226f, #e4deff);
+  --lift: 0 12px 26px light-dark(rgb(20 70 45 / 0.22), rgb(0 0 0 / 0.42));
+  --float: 0 18px 44px light-dark(rgb(23 34 29 / 0.18), rgb(0 0 0 / 0.55));
+
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --spring: linear(0, 0.42 12%, 0.86 24%, 1.07 36%, 1.09 44%, 1.03 58%, 0.99 72%, 1);
+  --sans: Gabarito, system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, monospace;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+.k-image { --kind: var(--sky); --kind-ink: var(--sky-ink); }
+.k-video, .k-audio { --kind: var(--pink); --kind-ink: var(--pink-ink); }
+.k-font { --kind: var(--butter); --kind-ink: var(--butter-ink); }
+.k-code { --kind: var(--lilac); --kind-ink: var(--lilac-ink); }
+.k-document, .k-other { --kind: var(--soft); --kind-ink: var(--ink); }
+.k-mint { --kind: var(--mint); --kind-ink: var(--mint-ink); }

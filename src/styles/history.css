@@ -1,0 +1,19 @@
+.history { flex: 1; min-height: 0; overflow: auto; padding: 4px 4px 90px; margin: 0 -4px; }
+.history > header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.history h1 { flex: 1; font-size: 28px; letter-spacing: -0.02em; line-height: 1.05; }
+.history li { display: flex; align-items: center; gap: 13px; min-height: 66px; padding: 9px 0; }
+.history li > div { flex: 1; min-width: 0; font-size: 16.5px; overflow-wrap: anywhere; }
+.history li p { color: var(--quiet); font-size: 14.5px; }
+.history li .pill { min-height: 40px; font-size: 14.5px; padding: 0 16px; }
+.mark { width: 48px; height: 48px; border-radius: 17px; background: var(--kind); color: var(--kind-ink); display: grid; place-items: center; flex: none; }
+.fan { display: flex; padding-right: 4px; }
+.fan > span { width: 46px; height: 36px; border-radius: 10px; overflow: hidden; background: var(--soft); box-shadow: 0 0 0 2.5px var(--page); margin-left: -15px; }
+.fan > span:nth-child(1) { transform: rotate(-5deg); }
+.fan > span:nth-child(3) { transform: rotate(5deg); }
+.fan .tile { font-size: 15px; }
+.fan .tile .icon { width: 16px; height: 16px; }
+.fan .picture.small { padding: 4px; }
+@media (max-width: 760px) {
+  .fan { display: none; }
+  .history > header .pill { padding: 0 14px; font-size: 14.5px; }
+}

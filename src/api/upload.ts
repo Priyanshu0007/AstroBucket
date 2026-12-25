@@ -14,11 +14,13 @@ export interface UploadInput {
   /** Where the file goes in the bucket, folders included. */
   path: string;
   file: File;
+  /** What must be at this path now. Null means nothing. Left out means anything. */
+  expected?: string | null;
 }
 
 export type UploadUpdate =
   | { status: 'uploading'; progress: number }
-  | { status: 'completed' }
+  | { status: 'completed'; sha: string }
   | { status: 'failed'; error: string };
 
 interface UploadOptions extends RetryOptions {
@@ -63,7 +65,7 @@ export async function uploadBatch(creds: GithubCredentials, files: UploadInput[]
   const stored = new Map<string, FileChange>();
   const storeNext = async (queue: UploadInput[]): Promise<void> => {
     for (let item = queue.shift(); item; item = queue.shift()) {
-      const { id, path, file } = item;
+      const { id, path, file, expected } = item;
       try {
         onUpdate(id, { status: 'uploading', progress: 0 });
         const blobSha = await createBlob(creds, await fileToBase64(file), {
@@ -71,7 +73,7 @@ export async function uploadBatch(creds: GithubCredentials, files: UploadInput[]
           onProgress: (fraction) => onUpdate(id, { status: 'uploading', progress: Math.round(fraction * 100) }),
         });
         onUpdate(id, { status: 'uploading', progress: 100 });
-        stored.set(id, { path, blobSha });
+        stored.set(id, { path, blobSha, expected });
       } catch (error) {
         fail(id, describeError(error));
       }
@@ -88,7 +90,7 @@ export async function uploadBatch(creds: GithubCredentials, files: UploadInput[]
 
     const summary = `Add ${countOrName(saved.map(({ path }) => path))}${folder ? ` to ${folder}` : ''}`;
     const commit = await commitChanges(creds, saved.map(({ id }) => stored.get(id)!), commitMessage('add', summary));
-    saved.forEach(({ id }) => onUpdate(id, { status: 'completed' }));
+    saved.forEach(({ id }) => onUpdate(id, { status: 'completed', sha: stored.get(id)!.blobSha! }));
     return outcome(commit);
   } catch (error) {
     const reason = describeError(error);

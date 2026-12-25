@@ -1,5 +1,4 @@
-import axios from 'axios';
-import type { AxiosError } from 'axios';
+import { HttpError, messageIn } from './http';
 
 const TRIES = 4;
 const LONGEST_WAIT = 2 * 60_000;
@@ -13,21 +12,15 @@ export const resetPause = () => {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-const header = (error: AxiosError, name: string): string | undefined => {
-  const value = error.response?.headers?.[name];
-  return value === undefined || value === null ? undefined : String(value);
-};
+const header = (error: HttpError, name: string) => error.response?.headers[name];
 
-const errorText = (error: AxiosError): string =>
-  (error.response?.data as { message?: string } | undefined)?.message ?? '';
-
-export const isRateLimit = (error: AxiosError): boolean => {
+export const isRateLimit = (error: HttpError): boolean => {
   const status = error.response?.status;
-  return status === 429 || (status === 403 && (header(error, 'x-ratelimit-remaining') === '0' || /rate limit/i.test(errorText(error))));
+  return status === 429 || (status === 403 && (header(error, 'x-ratelimit-remaining') === '0' || /rate limit/i.test(messageIn(error))));
 };
 
 /** When GitHub says requests can start again, or null if it doesn't say. */
-export const rateLimitEnds = (error: AxiosError): Date | null => {
+export const rateLimitEnds = (error: HttpError): Date | null => {
   const seconds = Number(header(error, 'retry-after'));
   if (seconds > 0) return new Date(Date.now() + seconds * 1000);
   const reset = Number(header(error, 'x-ratelimit-reset'));
@@ -38,7 +31,7 @@ export const rateLimitEnds = (error: AxiosError): Date | null => {
 type Wait = { for: 'github' | 'network'; ms: number };
 
 const waitAfter = (error: unknown, attempt: number): Wait | null => {
-  if (!axios.isAxiosError(error)) return null;
+  if (!(error instanceof HttpError)) return null;
   if (isRateLimit(error)) {
     const ends = rateLimitEnds(error);
     if (!ends) return { for: 'github', ms: 60_000 * 2 ** (attempt - 1) };

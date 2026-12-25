@@ -1,4 +1,4 @@
-export type Action = 'add' | 'delete' | 'move' | 'rename' | 'edit' | 'folder' | 'undo';
+export type Action = 'add' | 'delete' | 'move' | 'rename' | 'edit' | 'folder' | 'restore' | 'undo';
 
 /** The last line lets the history screen recognise commits this app made. */
 export const commitMessage = (action: Action, summary: string) => `${summary}\n\nAstroBucket-Action: ${action}`;
