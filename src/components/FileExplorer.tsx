@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import type { GithubFile } from '../api/types';
 import { getCdnUrl, fetchFileRaw } from '../api/client';
+import { removeChanges } from '../api/changes';
+import type { BucketItem } from '../api/changes';
+import { createBlob, ensureBranch } from '../api/commit';
+import { describeError } from '../api/errors';
+import { baseName, commitMessage, countOrName } from '../api/messages';
 import JSZip from 'jszip';
 import {
   useUserProfile,
   useUserRepos,
   useRepoContents,
   useRepoTree,
-  useUploadFile,
-  useDeleteFile
+  useCommitChanges
 } from '../api/hooks';
 import { RefreshCw } from 'lucide-react';
 import { FilePreviewModal } from './FilePreviewModal';
@@ -122,8 +125,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ session, onLogout })
   const treeError = treeErrorObj ? (treeErrorObj as Error).message || 'Failed to scan repository files recursively.' : null;
 
   // Mutation hooks
-  const uploadMutation = useUploadFile();
-  const deleteMutation = useDeleteFile();
+  const commitMutation = useCommitChanges();
 
   const loading = loadingContents || localActionLoading;
 
@@ -202,15 +204,15 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ session, onLogout })
         ? `${currentPath}/${folderName}/.gitkeep` 
         : `${folderName}/.gitkeep`;
         
-      await uploadMutation.mutateAsync({
+      await ensureBranch(creds);
+      await commitMutation.mutateAsync({
         creds,
-        path: folderPath,
-        contentBase64: '',
-        message: `Create folder ${folderName}`
+        changes: [{ path: folderPath, blobSha: await createBlob(creds, '') }],
+        message: commitMessage('folder', `Create folder ${folderName}`)
       });
     } catch (err) {
       console.error(err);
-      alert(`Failed to create folder: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      alert(`The folder wasn't created. ${describeError(err)}`);
     } finally {
       setLocalActionLoading(false);
     }
@@ -234,59 +236,42 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ session, onLogout })
     setTimeout(() => setCopiedFileUrl(null), 2000);
   };
 
-  const handleDelete = async (file: GithubFile) => {
+  /** Deletes any mix of files and folders in one commit. */
+  const deleteItems = async (items: BucketItem[]) => {
     if (!activeRepo) return;
-    if (confirm(`Are you sure you want to delete "${file.name}"?`)) {
-      setLocalActionLoading(true);
-      try {
-        const creds = {
+    const changes = removeChanges(repoTree, items);
+    if (changes.length === 0) {
+      alert('There are no files here to delete.');
+      return;
+    }
+
+    setLocalActionLoading(true);
+    try {
+      await commitMutation.mutateAsync({
+        creds: {
           token: session.token,
           owner: session.owner,
           repo: activeRepo.repo,
           branch: activeRepo.branch
-        };
-        await deleteMutation.mutateAsync({
-          creds,
-          path: file.path,
-          sha: file.sha,
-          message: `Delete via AstroBucket`
-        });
-      } catch (err) {
-        console.error(err);
-        if (axios.isAxiosError(err) && (err.response?.data as { message?: string } | undefined)?.message?.includes('Resource not accessible')) {
-          alert('GitHub Token Error: Your Personal Access Token does not have write access. Please ensure your token has "Contents: Read and write" repository permissions.');
-        } else {
-          alert(`Failed to delete file: ${err instanceof Error ? err.message : 'Unknown error'}`);
-        }
-      } finally {
-        setLocalActionLoading(false);
-      }
-    }
-  };
-
-  const handleAnalyticsDeleteFile = async (path: string, sha: string) => {
-    if (!activeRepo) return;
-    setLocalActionLoading(true);
-    try {
-      const creds = {
-        token: session.token,
-        owner: session.owner,
-        repo: activeRepo.repo,
-        branch: activeRepo.branch
-      };
-      await deleteMutation.mutateAsync({
-        creds,
-        path,
-        sha,
-        message: `Delete via AstroBucket`
+        },
+        changes,
+        message: commitMessage('delete', `Delete ${items.length === 1 ? baseName(items[0].path) : countOrName(changes.map(change => change.path))}`)
       });
     } catch (err) {
       console.error(err);
-      alert(`Failed to delete file: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      alert(`Nothing was deleted. ${describeError(err)}`);
     } finally {
       setLocalActionLoading(false);
     }
   };
+
+  const handleDelete = async (file: GithubFile) => {
+    if (confirm(`Are you sure you want to delete "${file.name}"?`)) {
+      await deleteItems([file]);
+    }
+  };
+
+  const handleAnalyticsDeleteFile = (path: string, sha: string) => deleteItems([{ path, sha, type: 'file' }]);
 
   const handleLocateFile = (filePath: string, sha: string) => {
     const parts = filePath.split('/');
@@ -306,97 +291,19 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ session, onLogout })
     setIsPanelMinimized,
     elapsedTime,
     uploading,
+    notice,
     startBatchUpload
   } = useBatchUpload({
     session,
     activeRepo,
-    currentPath,
-    refetchContents,
-    refetchRepoTree
+    currentPath
   });
 
   // Batch operations handlers
   const handleBatchDelete = async (items: GithubFile[]) => {
-    if (!activeRepo) return;
     const itemLabel = items.length === 1 ? 'item' : 'items';
     if (!confirm(`Are you sure you want to delete the ${items.length} selected ${itemLabel}?`)) return;
-
-    // Resolve directories to flat files list
-    const filesToDelete: { path: string; sha: string }[] = [];
-    for (const item of items) {
-      if (item.type === 'file') {
-        filesToDelete.push({ path: item.path, sha: item.sha });
-      } else {
-        const prefix = item.path.endsWith('/') ? item.path : `${item.path}/`;
-        const nested = repoTree.filter(t => t.type === 'blob' && t.path.startsWith(prefix));
-        for (const file of nested) {
-          filesToDelete.push({ path: file.path, sha: file.sha });
-        }
-      }
-    }
-
-    if (filesToDelete.length === 0) {
-      alert('No files found to delete.');
-      return;
-    }
-
-    setBatchProgress({
-      isOpen: true,
-      title: 'Deleting Files',
-      current: 0,
-      total: filesToDelete.length,
-      status: 'Initializing batch deletion...'
-    });
-
-    const creds = {
-      token: session.token,
-      owner: session.owner,
-      repo: activeRepo.repo,
-      branch: activeRepo.branch
-    };
-
-    const limit = 3;
-    let currentIndex = 0;
-    let completed = 0;
-
-    const runNext = async (): Promise<void> => {
-      if (currentIndex >= filesToDelete.length) return;
-      const taskIndex = currentIndex++;
-      const file = filesToDelete[taskIndex];
-
-      try {
-        setBatchProgress(prev => prev ? {
-          ...prev,
-          status: `Deleting: ${file.path.split('/').pop()}`
-        } : null);
-
-        await deleteMutation.mutateAsync({
-          creds,
-          path: file.path,
-          sha: file.sha,
-          message: 'Batch delete via AstroBucket'
-        });
-      } catch (err) {
-        console.error(`Failed to delete ${file.path}:`, err);
-      } finally {
-        completed++;
-        setBatchProgress(prev => prev ? {
-          ...prev,
-          current: completed
-        } : null);
-        await runNext();
-      }
-    };
-
-    const workers = Array(Math.min(limit, filesToDelete.length))
-      .fill(null)
-      .map(() => runNext());
-    
-    await Promise.all(workers);
-
-    setBatchProgress(null);
-    refetchContents();
-    refetchRepoTree();
+    await deleteItems(items);
   };
 
   const handleBatchDownload = async (items: GithubFile[]) => {
@@ -593,10 +500,6 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ session, onLogout })
                 repoTree={repoTree}
                 onBatchDelete={handleBatchDelete}
                 onBatchDownload={handleBatchDownload}
-                onRefresh={() => {
-                  refetchContents();
-                  refetchRepoTree();
-                }}
                 isPrivate={isPrivate}
               />
             ) : (
@@ -693,6 +596,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ session, onLogout })
         isPanelMinimized={isPanelMinimized}
         setIsPanelMinimized={setIsPanelMinimized}
         elapsedTime={elapsedTime}
+        notice={notice}
       />
     </div>
   );

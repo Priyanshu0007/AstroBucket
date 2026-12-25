@@ -51,6 +51,7 @@ export interface GithubProfile {
 
 export interface GithubTreeItem {
   path: string;
+  mode?: string;
   sha: string;
   type: 'blob' | 'tree';
   size?: number;

@@ -22,6 +22,7 @@ interface UploadProgressPanelProps {
   isPanelMinimized: boolean;
   setIsPanelMinimized: (minimized: boolean) => void;
   elapsedTime: number;
+  notice: string | null;
 }
 
 export const UploadProgressPanel: React.FC<UploadProgressPanelProps> = ({
@@ -30,9 +31,12 @@ export const UploadProgressPanel: React.FC<UploadProgressPanelProps> = ({
   setShowProgressPanel,
   isPanelMinimized,
   setIsPanelMinimized,
-  elapsedTime
+  elapsedTime,
+  notice
 }) => {
   if (!showProgressPanel) return null;
+
+  const working = uploadQueue.some(item => item.status === 'pending' || item.status === 'uploading');
 
   const formatBytes = (bytes: number, decimals = 2) => {
     if (bytes === 0 || !bytes) return '0 Bytes';
@@ -93,7 +97,7 @@ export const UploadProgressPanel: React.FC<UploadProgressPanelProps> = ({
     <div className={`upload-progress-panel glass-panel ${isPanelMinimized ? 'minimized' : ''}`}>
       <div className="upload-progress-header" onClick={() => setIsPanelMinimized(!isPanelMinimized)}>
         <div className="upload-progress-title">
-          {uploadQueue.some(i => i.status === 'uploading') ? (
+          {working ? (
             <>
               <RefreshCw size={14} className="spin text-primary" />
               <span>Uploading {uploadQueue.filter(i => i.status === 'completed').length + uploadQueue.filter(i => i.status === 'uploading').length}/{uploadQueue.length} files...</span>
@@ -119,7 +123,7 @@ export const UploadProgressPanel: React.FC<UploadProgressPanelProps> = ({
           >
             {isPanelMinimized ? <Maximize2 size={14} /> : <Minimize2 size={14} />}
           </button>
-          {!uploadQueue.some(i => i.status === 'uploading') && (
+          {!working && (
             <button 
               className="btn-icon" 
               onClick={() => setShowProgressPanel(false)} 
@@ -134,6 +138,7 @@ export const UploadProgressPanel: React.FC<UploadProgressPanelProps> = ({
       
       {!isPanelMinimized && (
         <div className="upload-progress-body">
+          {notice && <p role="status" className="text-muted" style={{ fontSize: '0.8rem', marginBottom: '0.5rem' }}>{notice}</p>}
           <div className="overall-progress-info">
             <div className="overall-stats-text">
               <span>{formatBytes(totalUploadedBytes)} of {formatBytes(totalSize)}</span>
@@ -144,7 +149,7 @@ export const UploadProgressPanel: React.FC<UploadProgressPanelProps> = ({
             </div>
             <div className="overall-stats-text" style={{ marginTop: '2px' }}>
               <span>Speed: {formatSpeed(speed)}</span>
-              {uploadQueue.some(i => i.status === 'uploading') && <span>ETA: {getETA()}</span>}
+              {working && <span>ETA: {getETA()}</span>}
             </div>
           </div>
           
@@ -162,7 +167,7 @@ export const UploadProgressPanel: React.FC<UploadProgressPanelProps> = ({
                     <span>{formatBytes(item.size)}</span>
                     {item.status === 'uploading' && <span>{item.progress}%</span>}
                     {item.status === 'completed' && <span className="status-badge-completed">Completed</span>}
-                    {item.status === 'failed' && <span className="status-badge-failed" title={item.error}>Failed</span>}
+                    {item.status === 'failed' && <span className="status-badge-failed">{item.error ?? 'Failed'}</span>}
                     {item.status === 'pending' && <span>Queued</span>}
                   </div>
                 </div>

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AstroBucket, Playful, every screen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700&family=Geist+Mono:wght@400&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+img{display:block}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+input{font:inherit;color:inherit}
+.board{--ease:cubic-bezier(.2,.9,.25,1);--spring:linear(0,.42 12%,.86 24%,1.07 36%,1.09 44%,1.03 58%,.99 72%,1)}
+.m-l{--g:#fff;--s:#f1f4f2;--s2:#e4e9e6;--ink:#17221d;--mut:#56645d;--on:#fff;--line:#e4e9e6;
+ --mint:#bdf0d3;--mint-i:#0f3d28;--sky:#cbe3ff;--sky-i:#0c3563;--pink:#ffd3e2;--pink-i:#661636;--but:#ffeaa0;--but-i:#4c3900;--lil:#ddd6ff;--lil-i:#30226f;--cor:#ff7a59;--cor-i:#2b0d04;--card:#fff;--sh:0 12px 26px rgba(20,70,45,.22)}
+.m-d{--g:#111613;--s:#1c2420;--s2:#2a3530;--ink:#eef5f1;--mut:#a0b0a8;--on:#111613;--line:#26302b;
+ --mint:#17503a;--mint-i:#c9f7de;--sky:#173f69;--sky-i:#d3e8ff;--pink:#662440;--pink-i:#ffdbe7;--but:#574609;--but-i:#ffeeb0;--lil:#3d3080;--lil-i:#e4deff;--cor:#ff7a59;--cor-i:#2b0d04;--card:#0f2c20;--sh:0 14px 28px rgba(0,0,0,.42)}
+.ui{font:500 15px/1.3 Gabarito,system-ui;background:var(--g);color:var(--ink);border:1px solid var(--line);border-radius:34px;overflow:hidden;position:relative;-webkit-font-smoothing:antialiased}
+.ui ::selection{background:var(--cor);color:var(--cor-i)}
+.ui :focus-visible,.sw :focus-visible{outline:3px solid var(--ink,currentColor);outline-offset:2px}
+.i{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px;flex:none;display:block}
+.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lab{font:600 17px/1.35 var(--font-sans,system-ui);color:var(--foreground,#222);margin:44px 0 12px}
+.lab span{display:block;font-weight:400;font-size:14px;color:var(--muted-foreground,#666);margin-top:2px;max-width:66ch}
+.top{display:flex;align-items:flex-end;gap:16px;margin-bottom:12px}.top .lab{margin:0;flex:1}
+.sw{display:flex;font:500 13.5px/1 var(--font-sans,system-ui);color:var(--foreground,#222);background:var(--muted,#eee);border-radius:99px;padding:3px;flex:none}
+.sw button{padding:7px 14px;border-radius:99px}.sw button[aria-pressed=true]{background:var(--background,#fff);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.img{--b:var(--sky);--f:var(--sky-i)}.vid{--b:var(--pink);--f:var(--pink-i)}.fnt{--b:var(--but);--f:var(--but-i)}.cod{--b:var(--lil);--f:var(--lil-i)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 20px;border-radius:99px;font-weight:600;font-size:16px;white-space:nowrap;transition:transform .35s var(--spring),background .2s,color .2s}
+.pill:active,.rb:active{transform:scale(.95)}
+.ink{background:var(--ink);color:var(--on)}.cor{background:var(--cor);color:var(--cor-i)}.soft{background:var(--s);color:var(--ink)}.card{background:var(--card);color:var(--mint-i)}
+.rb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--s);transition:transform .35s var(--spring),background .2s}
+.rb:hover,.soft:hover{background:var(--s2)}
+@media(hover:hover){.pill.cor:hover,.pill.ink:hover{transform:translateY(-2px)}}
+
+/* ---- bucket ---- */
+.bk{display:grid;grid-template-columns:292px minmax(0,1fr);gap:14px;padding:14px}
+.hero{background:var(--mint);color:var(--mint-i);border-radius:24px;padding:18px 16px 16px;display:flex;flex-direction:column;min-width:0}
+.pv{height:172px;border-radius:16px;overflow:hidden;transform:rotate(-1.4deg);box-shadow:var(--sh);background:var(--card);transition:transform .5s var(--spring)}
+.pv:hover{transform:rotate(0) scale(1.015)}
+.pv img{width:100%;height:100%;object-fit:cover;object-position:top}.pv.fit img{object-fit:contain;padding:22px}
+.pv .big{width:100%;height:100%;display:grid;place-items:center;background:var(--b);color:var(--f);font-size:84px;line-height:1;letter-spacing:-.03em}.pv .big svg{width:62px;height:62px;stroke-width:1.7}
+.hero h3{font-size:26px;font-weight:600;line-height:1.06;letter-spacing:-.018em;margin:20px 0 5px;overflow-wrap:anywhere;text-wrap:balance}
+.rn{overflow-wrap:anywhere}.rn .i{display:inline-block;vertical-align:-1px;margin-left:7px;width:18px;height:18px;opacity:.6}.rn:hover .i{opacity:1}
+.hero .mt{font-weight:400}
+.fm{display:flex;gap:2px;margin:16px 0 8px;font-size:14.5px}.fm button{padding:7px 11px;border-radius:99px;transition:background .2s}.fm button[aria-pressed=true]{background:var(--card)}
+.lnk{font:400 12px/1.5 "Geist Mono",monospace;background:var(--card);border-radius:14px;padding:10px 12px;height:56px;overflow-wrap:anywhere}.lnk span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cp{width:100%;height:52px;font-size:18px;margin-top:8px}
+.cp .st{transition:transform .7s var(--spring)}.cp.ok .st{transform:rotate(180deg) scale(1.2)}
+.ac{display:flex;justify-content:space-around;margin-top:14px;font-size:13.5px}.ac button{display:grid;justify-items:center;gap:5px;width:62px}.ac span{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;transition:transform .35s var(--spring)}.ac button:hover span{transform:translateY(-3px)}
+.vs{margin-top:auto;padding-top:20px}.vs h4{font-size:16px;font-weight:600;margin-bottom:6px}
+.vr{display:flex;align-items:center;gap:9px;height:44px;font-size:14.5px}.vr img,.vr>i{width:40px;height:30px;border-radius:8px;object-fit:cover;object-position:top;background:var(--card);flex:none}.vr .t{flex:1}.vr button{font-weight:600;padding:9px 11px;border-radius:99px;background:var(--card);font-size:13.5px}
+.rt{min-width:0;display:flex;flex-direction:column;gap:12px}
+.nav{display:flex;align-items:center;gap:8px}.nav .nm{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:600;margin-right:auto;padding:6px 8px 6px 4px;border-radius:14px}.nav .nm .lg{width:27px;height:27px}.nav .nm .ch{width:15px;height:15px}
+.ks{display:flex;gap:8px}
+.kb{min-width:71px;height:104px;border-radius:22px;background:var(--b);color:var(--f);padding:12px 13px 10px;display:flex;flex-direction:column;overflow:hidden;font-weight:600;font-size:15.5px;transition:height .45s var(--ease),flex-grow .45s var(--ease),opacity .25s;position:relative}
+.kb b{font-weight:500;font-size:36px;line-height:1;letter-spacing:-.03em;margin-top:auto}.kb svg{position:absolute;right:12px;bottom:13px;opacity:.9}
+.ks.sel .kb:not([aria-pressed=true]){opacity:.42}
+.bk.compact .kb{height:42px;flex-grow:1!important;flex-direction:row;align-items:center;gap:6px;padding:0 13px;border-radius:99px}.bk.compact .kb b{font-size:15.5px;font-weight:600;margin:0 0 0 auto;letter-spacing:0}.bk.compact .kb svg{display:none}
+.us{color:var(--mut);font-weight:400;font-size:14.5px;margin-top:-3px;padding-left:4px}
+.fd{display:flex;align-items:center;gap:6px}.fd .pill{height:36px;padding:0 12px;font-size:14.5px;gap:6px}.fd .i{width:16px;height:16px}.fd [aria-pressed=true]{background:var(--ink);color:var(--on)}.fd .sp{flex:1}.fd .rb{width:36px;height:36px}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:12px 10px;align-content:start}
+.fw{min-width:0;position:relative}.f{display:block;width:100%;min-width:0;position:relative}
+.ck{position:absolute;top:7px;right:7px;width:28px;height:28px;border-radius:50%;background:var(--g);color:var(--ink);display:grid;place-items:center;opacity:0;transform:scale(.7);transition:opacity .15s,transform .35s var(--spring)}.ck .i{width:16px;height:16px;stroke-width:2.6;opacity:.35}.fw:hover .ck,.ck:focus-visible,.multi .ck{opacity:1;transform:none}.ck[aria-pressed=true]{background:var(--ink);color:var(--g)}.ck[aria-pressed=true] .i{opacity:1}
+.bk.compact .ck{top:8px;right:auto;left:15px;}.ph .ck{display:none}
+.stk{position:relative;height:190px}.stk .pv{position:absolute;inset:14px 24px auto;height:158px}.stk .pv:nth-last-child(2){transform:rotate(6deg) translate(8px,-6px)}.stk .pv:nth-last-child(3){transform:rotate(-8deg) translate(-8px,-6px)}
+.th{height:88px;border-radius:18px;overflow:hidden;background:var(--s);transition:transform .45s var(--spring),box-shadow .2s;position:relative}
+.th img{width:100%;height:100%;object-fit:cover;object-position:top}.th.fit img{object-fit:contain;padding:18px}
+.th .big{display:grid;place-items:center;height:100%;background:var(--b);color:var(--f);font-size:42px;letter-spacing:-.03em}.th .big svg{width:32px;height:32px}
+.f:hover .th{transform:rotate(-1.6deg) scale(1.03)}
+.f[aria-pressed=true] .th{box-shadow:0 0 0 3px var(--g),0 0 0 6px var(--ink)}
+.f .nn{font-size:14px;margin-top:8px;padding:0 3px;display:block}.f .sz{display:none}
+.bk.compact .gr{grid-template-columns:1fr;gap:2px}
+.bk.compact .f{display:flex;align-items:center;gap:11px;padding:5px 12px 5px 6px;border-radius:16px;width:100%}.bk.compact .f:hover{background:var(--s)}.bk.compact .f[aria-pressed=true]{background:var(--mint);color:var(--mint-i)}
+.bk.compact .th{width:46px;height:34px;border-radius:10px;flex:none;box-shadow:none!important;transform:none!important}.bk.compact .th.fit img{padding:5px}.bk.compact .th .big{font-size:18px}.bk.compact .th .big svg{width:18px;height:18px}
+.bk.compact .f .nn{margin:0;font-size:15px;flex:1}.bk.compact .f .sz{display:block;font-weight:400;font-variant-numeric:tabular-nums;opacity:.8}
+
+/* ---- trays ---- */
+.trs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.tr{border-radius:28px;padding:18px 16px 16px;display:flex;flex-direction:column;min-height:348px}
+.tr h3{font-size:25px;line-height:1.04;letter-spacing:-.018em;font-weight:600;text-wrap:balance}.tr p{font-weight:400;margin-top:7px}
+.drop .mk{width:112px;height:112px;margin:auto;stroke-width:1.7}
+.rw{display:flex;align-items:center;gap:9px;margin-top:11px}.rw img,.rw i{width:38px;height:38px;border-radius:11px;object-fit:cover;object-position:top;flex:none;display:grid;place-items:center;background:var(--b);color:var(--f)}.rw .c{flex:1;min-width:0;font-size:14.5px}
+.pb{height:7px;border-radius:9px;background:var(--s2);margin-top:6px;overflow:hidden}.pb i{display:block;height:100%;width:auto;border-radius:9px;background:var(--ink)}
+.wn{background:var(--but);color:var(--but-i);border-radius:18px;padding:12px 13px;margin-top:auto;font-weight:400;font-size:14.5px}.wn b{font-weight:600}.wn div{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px}.wn button{font-weight:600;white-space:nowrap;border-radius:99px;padding:8px 12px;background:var(--but-i);color:var(--but)}.wn button+button{background:none;color:inherit;padding:8px 6px}
+
+/* ---- editor ---- */
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:14px;padding:14px}
+.cv{background:var(--sky);color:var(--sky-i);border-radius:24px;padding:14px;display:flex;flex-direction:column}
+.cv .hd{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600}.cv .rb{background:var(--g);color:var(--ink)}
+.cr{position:relative;margin:auto 6px;}.cr img{width:100%;border-radius:4px;filter:brightness(.62)}
+.cr .bx{position:absolute;inset:0 11.95%;overflow:hidden;box-shadow:0 0 0 3px #fff;border-radius:6px}.cr .bx img{position:absolute;width:131.4%;max-width:none;left:-15.7%;top:0;filter:none;border-radius:0}
+.cr u{position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
+.tl{display:flex;justify-content:center;gap:8px}
+.ct{display:flex;flex-direction:column;gap:18px;padding:6px 4px 0}
+.ct h4{font-size:15.5px;font-weight:600;margin-bottom:8px}
+.sg{display:flex;background:var(--s);border-radius:99px;padding:4px}.sg button{flex:1;text-align:center;padding:9px 0;border-radius:99px;font-size:14.5px}.sg [aria-pressed=true]{background:var(--ink);color:var(--on)}
+.rg{width:100%;appearance:none;height:28px;border-radius:99px;background:linear-gradient(var(--ink),var(--ink)) 0/78% 100% no-repeat var(--s2);display:block}.rg::-webkit-slider-thumb{appearance:none;width:28px;height:28px;border-radius:50%;background:var(--g);border:4px solid var(--ink)}.rg::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--g);border:4px solid var(--ink)}
+.wh{display:flex;align-items:center;gap:8px}.wh input{width:0;flex:1;height:44px;border:0;border-radius:16px;background:var(--s);text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.sv{background:var(--mint);color:var(--mint-i);border-radius:22px;padding:14px 15px;margin-top:auto}.sv p{font-weight:400}.sv b{display:block;font-size:42px;line-height:1;font-weight:500;letter-spacing:-.03em;margin-bottom:5px}.sv .pill{width:100%;margin-top:12px}
+
+/* ---- history ---- */
+.hs{padding:20px 18px 14px}.hs>.hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hs h3{font-size:28px;font-weight:600;letter-spacing:-.02em;flex:1}
+.hr{display:flex;align-items:center;gap:12px;padding:9px 0}.hr .ic{width:46px;height:46px;border-radius:16px;background:var(--b);color:var(--f);display:grid;place-items:center;flex:none}.hr .c{flex:1;min-width:0}.hr .c div{font-size:16.5px}.hr .c p{font-weight:400;color:var(--mut);font-size:14.5px}
+.hr .fan{display:flex;padding-right:4px}.hr .fan img{width:44px;height:34px;border-radius:9px;object-fit:cover;object-position:top;box-shadow:0 0 0 2.5px var(--g);margin-left:-15px}.hr .fan img:nth-child(1){transform:rotate(-5deg)}.hr .fan img:nth-child(3){transform:rotate(5deg)}
+.hr .pill{height:38px;font-size:14.5px;padding:0 15px}
+
+/* ---- start ---- */
+.go{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.si{background:var(--cor);color:var(--cor-i);border-color:transparent;padding:22px 20px 18px;display:flex;flex-direction:column;min-height:430px}
+.si h3{font-size:43px;line-height:.98;font-weight:600;letter-spacing:-.032em;margin-top:auto;text-wrap:balance}.si p{font-weight:400;margin:12px 0 18px;font-size:16px}.si .mk{width:74px;height:74px;stroke-width:1.8}.si .pill{width:100%;height:52px;font-size:17px;background:#2b0d04;color:#fff}.si .pill+.pill{background:none;color:inherit;height:44px;margin-top:4px;font-size:16px}
+.pk{padding:20px 14px 14px;display:flex;flex-direction:column}.pk h3{font-size:26px;letter-spacing:-.02em;font-weight:600;padding:0 6px}
+.se{display:flex;align-items:center;gap:9px;height:48px;border-radius:99px;background:var(--s);padding:0 17px;margin:13px 0 8px;color:var(--mut);font-weight:400}
+.rp{display:flex;align-items:center;gap:11px;padding:8px 6px;border-radius:18px;width:100%}.rp:hover{background:var(--s)}.rp>i{font-style:normal;width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:var(--b);color:var(--f);font-size:21px;font-weight:600;flex:none}.rp .c{min-width:0;flex:1}.rp .c span{display:block;font-weight:400;color:var(--mut);font-size:14px}.rp .c div{font-size:16.5px}
+.pk .pill{width:100%;margin-top:auto}
+
+/* ---- phone ---- */
+.phs{display:grid;grid-template-columns:repeat(2,minmax(0,346px));gap:18px;justify-content:center}
+.ph{border-radius:44px;height:690px;display:flex;flex-direction:column}
+.ph .in{padding:20px 14px 0;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.ph .kb{flex:1;min-width:0;height:72px;border-radius:20px;padding:10px 12px 9px;font-size:14px}.ph .kb b{font-size:25px}.ph .kb svg{display:none}
+.ph .gr{grid-template-columns:1fr 1fr;flex:1;overflow:hidden;min-height:0}.ph .th{height:112px}
+.ph .bt{position:absolute;inset:auto 0 0;padding:34px 14px 20px;background:linear-gradient(transparent,var(--g) 40%)}.ph .bt .pill{width:100%;height:58px;font-size:19px}
+.ph .hero{flex:1;border-radius:0;padding:22px 18px 22px}.ph .hero .pv{height:236px;margin-top:14px}.ph .hero h3{font-size:29px}.ph .cp{height:58px;font-size:20px}.ph .hero .rb{background:var(--card)}.ph .bar{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+
+/* ---- landing ---- */
+.la{padding:14px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.la>header{grid-column:1/-1;display:flex;align-items:center;gap:9px;font-size:20px;font-weight:600;padding:4px 4px 2px 8px}.la header .lg{width:26px;height:26px}.la header .pill{margin-left:auto;height:42px}
+.la .b{border-radius:26px;padding:20px 18px}
+.la .one{grid-column:span 7;background:var(--cor);color:var(--cor-i);min-height:384px;display:flex;flex-direction:column}.la h1{font-size:67px;font-weight:600;line-height:.9;letter-spacing:-.04em}.la .one p{font-size:18px;font-weight:400;margin:auto 0 16px;padding-top:20px;max-width:31ch}.la .one .pill{background:#2b0d04;color:#fff;height:54px;font-size:18px;align-self:flex-start;padding:0 26px}
+.la .two{grid-column:span 5;background:var(--mint);color:var(--mint-i);display:flex;flex-direction:column;overflow:hidden}.la .two .pv{height:auto;flex:1;min-height:150px;transform:rotate(-3deg) translate(4px,-2px)}.la .two h2{font-size:19px;font-weight:600;margin:24px 0 9px}.la .two .pill{width:100%;margin-top:8px}
+.la h2{font-size:23px;line-height:1.08;font-weight:600;letter-spacing:-.015em;text-wrap:balance}.la .fo>p{font-weight:400;margin-top:7px}
+.la .th3{grid-column:span 5;background:var(--but);color:var(--but-i)}.la .fo{grid-column:span 7;background:var(--lil);color:var(--lil-i)}
+.la dl{display:grid;gap:3px;margin-top:12px}.la dl div{display:flex;justify-content:space-between;font-weight:400}.la dd{margin:0;font-weight:600}
+.la .un{display:flex;align-items:center;gap:10px;background:var(--g);color:var(--ink);border-radius:99px;padding:5px 5px 5px 17px;margin-top:16px;justify-content:space-between}.la .un .pill{height:38px;font-size:15px;background:var(--lil);color:var(--lil-i)}
+
+@media(max-width:640px){
+ .top{flex-direction:column;align-items:flex-start}
+ .ui{border-radius:28px}.bk,.ed,.go,.trs{grid-template-columns:minmax(0,1fr)}.tr{min-height:300px}.vs{margin-top:0}
+ .bk .hero{order:2}.fd{overflow-x:auto;scrollbar-width:none}.fd .rb[data-v]{position:sticky;right:0;box-shadow:0 0 0 5px var(--g)}.phs{grid-template-columns:minmax(0,1fr)}.cr{margin:18px 4px}.la .b{grid-column:1/-1}.la h1{font-size:58px}.hr .fan{display:none}.si{min-height:400px}
+ .kb{min-width:62px;padding:12px 10px 10px}.kb svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){.board *{transition-duration:.01ms!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="board m-l" id="board">
+<div class="top"><h2 class="lab">Your bucket<span>Try it: pick files, tick several at once, change the link type, press a colour block, or switch to the list.</span></h2><div class="sw" role="group" aria-label="Appearance"><button aria-pressed="true" data-m="m-l">Light</button><button aria-pressed="false" data-m="m-d">Dark</button></div></div>
+
+<div class="ui"><div class="bk" id="bk">
+ <section class="hero" id="hero" aria-label="Selected file"></section>
+ <section class="rt">
+  <div class="nav"><button class="nm"><svg class="i lg" viewBox="0 0 24 24"><use href="#mk"/></svg>CDN<svg class="i ch" viewBox="0 0 24 24"><use href="#chev"/></svg></button><button class="rb" aria-label="Search"><svg class="i" viewBox="0 0 24 24"><use href="#find"/></svg></button><button class="rb" aria-label="History"><svg class="i" viewBox="0 0 24 24"><use href="#clock"/></svg></button><button class="pill cor">Upload</button></div>
+  <div class="ks" id="ks"></div>
+  <p class="us" id="us"></p>
+  <div class="fd" id="fd"></div>
+  <div class="gr" id="gr"></div>
+ </section>
+</div></div>
+
+<h2 class="lab">Adding files<span>Drop or paste anywhere in the window. However many files you add, it's one change, so one Undo takes it all back.</span></h2>
+<div class="trs">
+ <div class="ui tr drop" style="background:var(--cor);color:var(--cor-i);border-color:transparent"><h3>Let go to add 3 files</h3><p>They'll go in astrobucket</p><svg class="i mk" viewBox="0 0 24 24"><use href="#mk"/></svg></div>
+ <div class="ui tr"><h3>Adding 2 of 3</h3>
+  <div class="rw"><img data-i="p1" alt=""><div class="c"><div class="t">og-card.svg</div><div class="pb"><i style="width:100%"></i></div></div></div>
+  <div class="rw"><img data-i="stats" alt=""><div class="c"><div class="t">stats-page.png</div><div class="pb"><i style="width:62%"></i></div></div></div>
+  <div class="wn"><b>demo.mp4 is 34 MB.</b> Links only work up to 20 MB, so this one is on hold.<div><button>Leave it out</button><button>Add anyway</button></div></div></div>
+ <div class="ui tr" style="background:var(--mint);color:var(--mint-i);border-color:transparent"><h3>2 files are live</h3>
+  <div class="rw"><img data-i="p1" alt=""><div class="c t">og-card.svg</div></div>
+  <div class="rw"><img data-i="stats" alt=""><div class="c t">stats-page.png</div></div>
+  <button class="pill ink" style="margin-top:auto">Copy 2 links</button><button class="pill card" style="margin-top:8px"><svg class="i" viewBox="0 0 24 24"><use href="#undo"/></svg>Undo</button></div>
+</div>
+
+<h2 class="lab">Editing an image<span>Everything the editor does today, with the new file size as the biggest thing on the panel.</span></h2>
+<div class="ui ed">
+ <div class="cv"><div class="hd"><button class="rb" aria-label="Close editor"><svg class="i" viewBox="0 0 24 24"><use href="#x"/></svg></button><span class="t">astrobucket-landing.png</span></div>
+  <div class="cr"><img data-i="landing" alt=""><div class="bx"><img data-i="landing" alt=""></div><u style="left:11.95%;top:0"></u><u style="left:88.05%;top:0"></u><u style="left:11.95%;top:100%"></u><u style="left:88.05%;top:100%"></u></div>
+  <div class="tl"><button class="rb" aria-label="Rotate left"><svg class="i" viewBox="0 0 24 24"><use href="#rl"/></svg></button><button class="rb" aria-label="Rotate right"><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><use href="#rl"/></svg></button><button class="rb" aria-label="Flip sideways"><svg class="i" viewBox="0 0 24 24"><use href="#flip"/></svg></button><button class="rb" aria-label="Flip upside down"><svg class="i" viewBox="0 0 24 24" style="transform:rotate(90deg)"><use href="#flip"/></svg></button></div></div>
+ <div class="ct">
+  <div><h4>Shape</h4><div class="sg"><button aria-pressed="false">Free</button><button aria-pressed="false">1:1</button><button aria-pressed="true">4:3</button><button aria-pressed="false">16:9</button></div></div>
+  <div><h4>Size in pixels</h4><div class="wh"><input value="1065" aria-label="Width"><svg class="i" viewBox="0 0 24 24"><use href="#lock"/></svg><input value="799" aria-label="Height"></div></div>
+  <div><h4>Save as</h4><div class="sg"><button aria-pressed="false">WebP</button><button aria-pressed="true">JPEG</button><button aria-pressed="false">PNG</button></div></div>
+  <div><h4>Quality</h4><input class="rg" type="range" value="78" aria-label="Quality"></div>
+  <div class="sv"><b>71 KB</b><p>was 1.4 MB</p><button class="pill ink">Save copy</button><button class="pill card" style="margin-top:8px">Replace original</button></div>
+ </div>
+</div>
+
+<h2 class="lab">History<span>Real changes from your repo, in plain words. This replaces the made-up growth chart.</span></h2>
+<div class="ui hs"><div class="hd"><h3>What changed</h3><button class="pill soft" style="height:40px;font-size:15px">Open on GitHub</button></div>
+ <div class="hr"><span class="ic" style="--b:var(--mint);--f:var(--mint-i)"><svg class="i" viewBox="0 0 24 24"><use href="#plus"/></svg></span><div class="c"><div class="t">Added 3 images to astrobucket</div><p>12 minutes ago</p></div><span class="fan"><img data-i="landing" alt=""><img data-i="login" alt=""><img data-i="stats" alt=""></span><button class="pill soft">Undo</button></div>
+ <div class="hr"><span class="ic img"><svg class="i" viewBox="0 0 24 24"><use href="#pen"/></svg></span><div class="c"><div class="t">Renamed card.svg to og-card.svg</div><p>Yesterday</p></div><button class="pill soft">Undo</button></div>
+ <div class="hr"><span class="ic fnt"><svg class="i" viewBox="0 0 24 24"><use href="#move"/></svg></span><div class="c"><div class="t">Moved 2 files to icons</div><p>Monday</p></div><button class="pill soft">Undo</button></div>
+ <div class="hr"><span class="ic vid"><svg class="i" viewBox="0 0 24 24"><use href="#bin"/></svg></span><div class="c"><div class="t">Deleted old-logo.png</div><p>14 December</p></div><button class="pill soft">Bring back</button></div>
+</div>
+
+<h2 class="lab">Getting started<span>Two steps. Sign in, then choose a repo or make one.</span></h2>
+<div class="go">
+ <div class="ui si"><svg class="i mk" viewBox="0 0 24 24"><use href="#mk"/></svg><h3>Your files, your repo</h3><p>AstroBucket saves files to a GitHub repo you own. We don't keep a copy.</p><button class="pill">Continue with GitHub</button><button class="pill">Use an access token</button></div>
+ <div class="ui pk"><h3>Choose a bucket</h3><div class="se"><svg class="i" viewBox="0 0 24 24"><use href="#find"/></svg>Search your repos</div>
+  <button class="rp"><i class="img">C</i><div class="c"><div class="t">CDN</div><span>Public</span></div></button>
+  <button class="rp"><i class="fnt">A</i><div class="c"><div class="t">AstroBucket</div><span>Public</span></div></button>
+  <button class="rp"><i class="cod">P</i><div class="c"><div class="t">portfolio-assets</div><span>Public</span></div></button>
+  <button class="rp"><i style="--b:var(--s2);--f:var(--mut)"><svg class="i" viewBox="0 0 24 24"><use href="#lock"/></svg></i><div class="c"><div class="t">client-work</div><span>Private, so links won't work</span></div></button>
+  <button class="pill cor"><svg class="i" viewBox="0 0 24 24"><use href="#plus"/></svg>New bucket</button></div>
+</div>
+
+<h2 class="lab">On a phone<span>Shown in light and dark. Tapping a file fills the screen with its card.</span></h2>
+<div class="phs">
+ <div class="ui ph m-l"><div class="in"><div class="nav"><button class="nm"><svg class="i lg" viewBox="0 0 24 24"><use href="#mk"/></svg>CDN<svg class="i ch" viewBox="0 0 24 24"><use href="#chev"/></svg></button><button class="rb" aria-label="Search"><svg class="i" viewBox="0 0 24 24"><use href="#find"/></svg></button><button class="rb" aria-label="History"><svg class="i" viewBox="0 0 24 24"><use href="#clock"/></svg></button></div><div class="ks" id="pks"></div><div class="gr" id="pgr"></div></div><div class="bt"><button class="pill cor">Upload</button></div></div>
+ <div class="ui ph m-d"><section class="hero" id="phero"></section></div>
+</div>
+
+<h2 class="lab">Landing page<span>Claims only what's true, and gives the limits up front.</span></h2>
+<div class="ui la">
+ <header><svg class="i lg" viewBox="0 0 24 24"><use href="#mk"/></svg>AstroBucket<button class="pill soft">Sign in</button></header>
+ <div class="b one"><h1>Drop a file, get a link</h1><p>Your GitHub repo holds the files. AstroBucket gives each one a public link you can use anywhere.</p><button class="pill">Start with GitHub</button></div>
+ <div class="b two"><div class="pv"><img data-i="p2" alt=""></div><h2>poster.svg</h2><div class="lnk"><span>cdn.jsdelivr.net/gh/you/bucket@main/poster.svg</span></div><button class="pill ink">Copy link</button></div>
+ <div class="b th3"><h2>What fits</h2><dl><div><dt>One file</dt><dd>20 MB</dd></div><div><dt>One bucket</dt><dd>150 MB</dd></div><div><dt>Repo</dt><dd>Public</dd></div></dl></div>
+ <div class="b fo"><h2>Change your mind any time</h2><p>Every upload, move and delete is saved in your repo's history.</p><div class="un">Deleted old-logo.png<button class="pill">Bring back</button></div></div>
+</div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <g id="mk"><path d="M3.500 9 6 21h12l2.500-12"/><path d="M12 3v11M7.300 5.800l9.400 5.400M16.700 5.800l-9.400 5.400"/></g>
+ <g id="star"><path d="M12 5v14M6 8.500l12 7M18 8.500l-12 7"/></g>
+ <g id="find"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.500-4.500"/></g><g id="plus"><path d="M12 5v14M5 12h14"/></g><g id="x"><path d="m6 6 12 12M18 6 6 18"/></g><g id="chev"><path d="m5 9 7 7 7-7"/></g>
+ <g id="film"><path d="M4 6h11v12H4zM15 11l5-3v8l-5-3"/></g><g id="fold"><path d="M4 6h5l2 2h9v11H4z"/></g>
+ <g id="pic"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m5 17 5-5 4 4 2-2 3 3"/></g><g id="type"><path d="M6 19 12 5l6 14M8.500 14h7"/></g>
+ <g id="code"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></g><g id="pen"><path d="M5 19l1-4L16 5l3 3L9 18z"/></g><g id="play"><path d="M8 5.500v13l11-6.500z"/></g>
+ <g id="clock"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></g><g id="bin"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></g>
+ <g id="down"><path d="M12 5v10M7.500 11l4.500 4.500 4.500-4.500M6 19h12"/></g><g id="move"><path d="M5 12h13M13 7l5 5-5 5"/></g><g id="undo"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5 5 0 0 1 0 10h-4"/></g>
+ <g id="rl"><path d="M5 5v5h5"/><path d="M5.500 10a7.500 7.500 0 1 1-1 4"/></g><g id="flip"><path d="M12 4v16M9 7 4 17h5zM15 7l5 10h-5z"/></g><g id="lock"><rect x="6" y="11" width="12" height="8" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/></g>
+ <g id="crop"><path d="M7 3v14h14M3 7h14v14"/></g><g id="ok"><path d="m6 12.500 4 4 8-9"/></g><g id="zip"><path d="M5 8h14v11H5zM4 5h16v3H4zM10 12h4"/></g><g id="grid"><rect x="5" y="5" width="5.500" height="5.500" rx="1.500"/><rect x="13.500" y="5" width="5.500" height="5.500" rx="1.500"/><rect x="5" y="13.500" width="5.500" height="5.500" rx="1.500"/><rect x="13.500" y="13.500" width="5.500" height="5.500" rx="1.500"/></g><g id="list"><path d="M5 7h14M5 12h14M5 17h14"/></g>
+</defs></svg>
+<div hidden>
+ <img id="landing" src="landing.jpg" alt=""><img id="page" src="bucket-page.jpg" alt=""><img id="login" src="login.jpg" alt=""><img id="stats" src="stats-page.jpg" alt=""><img id="heroimg" src="hero.png" alt=""><img id="react" src="react.svg" alt=""><img id="vite" src="vite.svg" alt="">
+</div>
+<script>
+const $=s=>document.querySelector(s),uri=s=>"data:image/svg+xml,"+encodeURIComponent(s);
+const made={
+ p1:uri('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e8452c"/><g fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M118 122 140 236h120l22-114"/><path d="M200 62v108M153 89l94 54M247 89l-94 54"/></g></svg>'),
+ p2:uri('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="360" viewBox="0 0 400 360"><rect width="400" height="360" fill="#f3b61f"/><g fill="none" stroke-width="34"><circle cx="400" cy="360" r="320" stroke="#0d5c4a"/><circle cx="400" cy="360" r="252" stroke="#f7f1e3"/><circle cx="400" cy="360" r="184" stroke="#d6432b"/><circle cx="400" cy="360" r="116" stroke="#0d5c4a"/></g><circle cx="92" cy="84" r="40" fill="#d6432b"/></svg>')};
+const src=k=>made[k]||document.getElementById(k).src,ic=n=>`<svg class="i" viewBox="0 0 24 24"><use href="#${n}"/></svg>`;
+const F=[["astrobucket-landing.png","img","landing",1434,"astrobucket","2880 × 1642"],["poster.svg","img","p2",2,"brand"],["og-card.svg","img","p1",1,"brand"],["bucket-page.png","img","page",1126,"astrobucket"],["walkthrough.mp4","vid",0,3277,"astrobucket"],["Gabarito.woff2","fnt",0,48,"brand"],["login.png","img","login",812,"astrobucket"],["hero.png","img","heroimg",75,"brand","",1],["embed.js","cod",0,6,""],["react.svg","img","react",4,"icons","",1],["stats-page.png","img","stats",777,"astrobucket"],["vite.svg","img","vite",9,"icons","",1]].map(([n,k,s,kb,d,dim,fit])=>({n,k,s,kb,d,dim,fit}));
+const K={img:["Images","pic"],vid:["Video","film"],fnt:["Fonts","type"],cod:["Code","code"]},sz=k=>k>=1000?(k/1024).toFixed(1)+" MB":k+" KB";
+let S={f:F[0],fmt:"Link",kind:null,dir:null,sel:new Set()};
+const vis=f=>f.s?`<img src="${src(f.s)}" alt="">`:`<div class="big ${f.k}">${f.k=="fnt"?"Ag":ic(f.k=="vid"?"play":"code")}</div>`;
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function link(f,fmt){const u="https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@main/"+(f.d?f.d+"/":"")+f.n;
+ return fmt=="Markdown"?(f.k=="img"?"!":"")+`[${f.n}](${u})`:fmt=="HTML"?({img:`<img src="${u}" alt="">`,vid:`<video src="${u}" controls></video>`,cod:`<script src="${u}"><\/script>`,fnt:`<link rel="preload" as="font" href="${u}" crossorigin>`})[f.k]:fmt=="CSS"?(f.k=="fnt"?`@font-face { font-family: "Gabarito"; src: url("${u}"); }`:`url("${u}")`):u}
+function hero(el,f,phone){const old=f.s=="landing";
+ el.innerHTML=(phone?`<div class="bar"><button class="rb" aria-label="Back">${ic("x")}</button><button class="rb" aria-label="Older versions">${ic("clock")}</button></div>`:"")+
+ `<div class="pv ${f.fit?"fit":""}">${vis(f)}</div><h3><button class="rn" aria-label="Rename ${f.n}">${f.n}<svg class="i" viewBox="0 0 24 24"><use href="#pen"/></svg></button></h3><p class="mt">${sz(f.kb)}${f.dim?", "+f.dim:""}</p>
+ <div class="fm" role="group" aria-label="Link type">${["Link","Markdown","HTML","CSS"].map(x=>`<button aria-pressed="${x==S.fmt}" data-fmt="${x}">${x}</button>`).join("")}</div>
+ <div class="lnk"><span>${esc(link(f,S.fmt))}</span></div><button class="pill ink cp"><svg class="i st" viewBox="0 0 24 24"><use href="#star"/></svg><span>${S.fmt=="Link"?"Copy link":"Copy "+S.fmt}</span></button>
+ <div class="ac">${[...(f.k=="img"&&!/svg$/.test(f.n)?[["crop","Edit"]]:[]),["move","Move"],["down","Download"],["bin","Delete"]].map(([i,l])=>`<button><span>${ic(i)}</span>${l}</button>`).join("")}</div>`+
+ (phone?"":`<div class="vs"><h4>${old?"Older versions":"No older versions"}</h4>${old?`<div class="vr"><img src="${src("page")}" alt=""><span class="t">12 Dec</span><button>Copy</button><button>Restore</button></div><div class="vr"><img src="${src("login")}" alt=""><span class="t">3 Dec</span><button>Copy</button><button>Restore</button></div>`:`<p class="mt">Replace this file and the old one stays here.</p>`}</div>`)}
+function kinds(el,phone){const tot={};F.forEach(f=>{(tot[f.k]??={n:0,kb:0}).n++;tot[f.k].kb+=f.kb});
+ el.innerHTML=Object.keys(K).map(k=>`<button class="kb ${k}" style="flex-grow:${phone?1:Math.max(1,tot[k].kb/300)};flex-basis:0" aria-pressed="${S.kind==k}" data-k="${k}"><span class="t">${K[k][0]}</span><b>${tot[k].n}</b>${ic(K[k][1])}</button>`).join("");el.classList.toggle("sel",!!S.kind)}
+const on=f=>S.sel.size?S.sel.has(f):f==S.f;
+const tile=f=>`<div class="fw"><button class="f" aria-pressed="${on(f)}" data-n="${f.n}"><div class="th ${f.fit?"fit":""}">${vis(f)}</div><span class="nn t">${f.n}</span><span class="sz">${sz(f.kb)}</span></button><button class="ck" data-c="${f.n}" aria-pressed="${S.sel.has(f)}" aria-label="Add ${f.n} to selection">${ic("ok")}</button></div>`;
+function many(el){const a=[...S.sel];el.innerHTML=`<div class="stk">${a.slice(-3).map(f=>`<div class="pv ${f.fit?"fit":""}">${vis(f)}</div>`).join("")}</div><h3>${a.length} files</h3><p class="mt">${sz(a.reduce((t,f)=>t+f.kb,0))} together</p><div class="fm" role="group" aria-label="Link type">${["Link","Markdown","HTML","CSS"].map(x=>`<button aria-pressed="${x==S.fmt}" data-fmt="${x}">${x}</button>`).join("")}</div><button class="pill ink cp">${ic("star").replace('"i"','"i st"')}<span>Copy ${a.length} links</span></button><div class="ac">${[["move","Move"],["zip","ZIP"],["bin","Delete"]].map(([i,l])=>`<button><span>${ic(i)}</span>${l}</button>`).join("")}</div><button class="pill card" data-none style="margin-top:auto">Clear selection</button>`}
+function draw(){S.sel.size>1?many($("#hero")):hero($("#hero"),S.f);$("#gr").classList.toggle("multi",S.sel.size>0);kinds($("#ks"));const c=$("#bk").classList.contains("compact");
+ $("#us").textContent=`${(F.reduce((a,f)=>a+f.kb,0)/1024).toFixed(1)} MB used of 150 MB.${c?"":" Wider blocks take more space."}`;
+ $("#fd").innerHTML=[[null,"All"],["astrobucket","astrobucket"],["brand","brand"],["icons","icons"]].map(([d,l])=>`<button class="pill soft" data-d="${d??""}" aria-pressed="${S.dir==d}">${l}</button>`).join("")+`<button class="rb" aria-label="New folder">${ic("plus")}</button><span class="sp"></span><button class="rb" data-v aria-label="${c?"Show as grid":"Show as list"}">${ic(c?"grid":"list")}</button>`;
+ $("#gr").innerHTML=F.filter(f=>(!S.kind||f.k==S.kind)&&(!S.dir||f.d==S.dir)).map(tile).join("")}
+draw();
+{const t={...S};S.f=null;kinds($("#pks"),1);$("#pgr").innerHTML=[1,0,4,2,5,3].map(i=>tile(F[i])).join("");Object.assign(S,t);hero($("#phero"),F[1],1)}
+document.querySelectorAll("img[data-i]").forEach(e=>e.src=src(e.dataset.i));
+$("#bk").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ const tog=n=>{const f=F.find(f=>f.n==n);if(!S.sel.size&&f!=S.f)S.sel.add(S.f);S.sel.has(f)?S.sel.delete(f):S.sel.add(f);if(S.sel.size<2){S.f=[...S.sel][0]||f;S.sel.clear()}};
+ if(d.c)tog(d.c);else if("none"in d)S.sel.clear();else if(d.n){if(e.metaKey||e.ctrlKey||e.shiftKey)tog(d.n);else{S.f=F.find(f=>f.n==d.n);S.sel.clear()}}else if(d.fmt)S.fmt=d.fmt;else if(d.k)S.kind=S.kind==d.k?null:d.k;else if("d"in d)S.dir=d.d||null;else if("v"in d)$("#bk").classList.toggle("compact");
+ else if(b.classList.contains("cp")){navigator.clipboard?.writeText((S.sel.size?[...S.sel]:[S.f]).map(f=>link(f,S.fmt)).join("\n")).catch(()=>{});b.w??=b.lastElementChild.textContent;b.classList.add("ok");b.lastElementChild.textContent="Copied";clearTimeout(b.z);b.z=setTimeout(()=>{b.classList.remove("ok");b.lastElementChild.textContent=b.w},1600);return}else return;
+ const key=Object.entries(d)[0];draw();const again=[...$("#bk").querySelectorAll("button")].find(x=>key&&x.dataset[key[0]]===key[1]);again?.focus({preventScroll:true})});
+$(".sw").addEventListener("click",e=>{const m=e.target.dataset.m;if(!m)return;$("#board").className="board "+m;$(".sw").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b==e.target))});
+document.querySelectorAll(".sg").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(b)g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b))}));
+document.querySelector(".rg").addEventListener("input",e=>e.target.style.backgroundSize=e.target.value+"% 100%");
+</script>
+</body>
+</html>

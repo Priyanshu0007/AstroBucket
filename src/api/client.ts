@@ -31,8 +31,11 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+/** Makes a path safe to put in an address, so a name can contain spaces, # or %. */
+const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
+
 export const getCdnUrl = (owner: string, repo: string, branch: string, path: string) => {
-  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${path}`;
+  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${encodePath(path)}`;
 };
 
 export const fileToBase64 = (file: File): Promise<string> => {
@@ -110,7 +113,7 @@ export const fetchContents = async (
   }
 
   try {
-    const response = await apiClient.get(`/repos/${owner}/${repo}/contents/${path}`, {
+    const response = await apiClient.get(`/repos/${owner}/${repo}/contents/${encodePath(path)}`, {
       params: { ref: branch, _: Date.now() },
       headers
     });
@@ -139,69 +142,10 @@ export const fetchFileRaw = async (
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await apiClient.get(`/repos/${owner}/${repo}/contents/${path}`, {
+  const response = await apiClient.get(`/repos/${owner}/${repo}/contents/${encodePath(path)}`, {
     params: { ref: branch },
     headers,
     responseType: 'blob'
-  });
-  return response.data;
-};
-
-export const uploadFile = async (
-  creds: GithubCredentials,
-  path: string,
-  contentBase64: string,
-  message: string = 'Upload via AstroBucket',
-  sha?: string
-) => {
-  const { owner, repo, branch, token } = creds;
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  interface UploadFileBody {
-    message: string;
-    content: string;
-    branch: string;
-    sha?: string;
-  }
-
-  const body: UploadFileBody = {
-    message,
-    content: contentBase64,
-    branch,
-  };
-
-  if (sha) {
-    body.sha = sha;
-  }
-
-  const response = await apiClient.put(`/repos/${owner}/${repo}/contents/${path}`, body, {
-    headers
-  });
-  return response.data;
-};
-
-export const deleteFile = async (
-  creds: GithubCredentials,
-  path: string,
-  sha: string,
-  message: string = 'Delete via AstroBucket'
-) => {
-  const { owner, repo, branch, token } = creds;
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const response = await apiClient.delete(`/repos/${owner}/${repo}/contents/${path}`, {
-    data: {
-      message,
-      sha,
-      branch
-    },
-    headers
   });
   return response.data;
 };
