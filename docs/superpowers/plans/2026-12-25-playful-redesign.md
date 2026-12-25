@@ -211,6 +211,8 @@ export function moveChanges(tree: GithubTreeItem[], from: { path: string; sha: s
 
 ## Step 2: The new look and the bucket screen
 
+**Done.** Built on 25 December 2026. Checked in light, dark and at 360 px. With 5,000 files and the processor slowed 4 times, folders and filters took under 25 ms.
+
 **Files:** `src/styles/tokens.css`, `src/styles/base.css`, `src/ui/` (Pill, RoundButton, Icon, Logo), `src/bucket/` (BucketScreen, FileCard, SelectionCard, KindBlocks, FolderPills, FileGrid, FileList), `src/data/useBucket.ts`, `src/data/kinds.ts`, `src/data/links.ts`, `src/data/thumbnails.ts`, `src/routes.ts`.
 
 **Interfaces:** `useBucket(creds)` gives `{ files, folders, totals, truncated, status }` from one file list, remembered between visits. `kindOf(path)` gives one of `image | video | audio | font | code | document | other`. `linkFor(creds, file, format, version?)` gives the text to copy, with special characters in names encoded, which the app doesn't do today.
@@ -218,6 +220,8 @@ export function moveChanges(tree: GithubTreeItem[], from: { path: string; sha: s
 **Exit checks:** the prototype's first frame works on real data in light, dark and at 360 px. A folder or filter responds within 100 ms with 5,000 files. Refresh and back keep your place. Every link type is tested, including names with spaces, `#` and `%`. A ZIP names any file it couldn't include. Today those are left out silently.
 
 ## Step 3: Adding files, undo, history and older versions
+
+**Done.** Built on 25 December 2026. All four tray states, holding files over 20 MB, undo with clashes, Replace, Keep both and Restore were run in a browser against the stand-in GitHub.
 
 **Files:** `src/upload/` (UploadTray, DropLayer), `src/data/undo.ts`, `src/data/history.ts`, `src/history/HistoryScreen.tsx`, `src/bucket/VersionList.tsx`.
 
@@ -227,16 +231,22 @@ export function moveChanges(tree: GithubTreeItem[], from: { path: string; sha: s
 
 ## Step 4: Full preview and image editor
 
+**Done.** Built on 25 December 2026. All eight preview types open. Hostile Markdown, Word, HTML and SVG files couldn't read the sign-in. `xlsx` now comes from SheetJS's own site at 0.20.3, which fixes both problems.
+
 **Files:** `src/preview/`, `src/editor/`. Existing readers and `ImageEditorUtils.ts` move across. Each loads only when used.
 
 **Exit checks:** all eight preview types open. The editor's current tools all work, and "Save copy" and "Replace original" are one commit each. Replace the spreadsheet reader: `npm audit` reports two high-severity problems in `xlsx` 0.18.5 with no fix published on npm. An SVG opened by itself can't run code as the app.
 
 ## Step 5: Getting started, bucket menu and landing page
 
+**Done.** Built on 25 December 2026. Sign-in with GitHub was run against a stand-in for GitHub's page, including forged and used links. A repo at place 230 was found by search.
+
 **Files:** `src/start/` (SignIn, BucketPicker, NewBucket), `src/bucket/BucketMenu.tsx`, `src/landing/Landing.tsx`.
 
 **Exit checks:** sign-in with GitHub and with a token. Repos beyond the first 100 can be found by search, which today's list can't do. Private repos say what won't work. No claim on the landing page goes beyond the spec.
 
 ## Step 6: Finish
+
+**Done.** Built on 25 December 2026. First load is about 100 KB, partly because a small request helper replaced axios. Lint has 0 errors, and `npm audit` finds nothing. Not yet run against real GitHub.
 
 First load under 110 KB of compressed JavaScript. Keyboard, screen reader, reduced motion and 360 px checks on every screen. Lint at 0 errors. Old components and styles deleted. The glass rules in `.agents/AGENTS.md` replaced, `DESIGN.md` written, README updated with new screenshots.

@@ -26,10 +26,10 @@ There is no AstroBucket server holding files. The bucket is the user's own Git r
 
 ## Capabilities and Constraints
 
-- React 19, Vite 8, TypeScript, vanilla CSS, TanStack Query, lucide-react. No Tailwind.
+- React 19, Vite 8, TypeScript, vanilla CSS, TanStack Query. No Tailwind.
 - Client-side app. The one server piece is the OAuth code exchange (`api/auth/github.ts`), so "credentials never leave your browser" is only strictly true for personal access tokens. API tokens are stored in `localStorage`.
 - Existing functions to keep: GitHub OAuth and token sign-in, attach / create / detach a repository, browse, search, upload files and folders, create folder, move, delete, batch delete, batch ZIP download, copy CDN links, previews (image, video, audio, PDF, Markdown, code, spreadsheet, DOCX), image editor with crop / rotate / compress / convert, storage breakdown.
-- Agreed additions: rename, undo, one commit per operation, link formats, latest versus pinned links, real change history, warnings before a file is too big to serve.
+- Added in the December 2026 redesign: rename, undo, one commit per operation, link formats, latest versus pinned links, real change history, warnings before a file is too big to serve.
 - GitHub: the contents endpoints must not be called in parallel. Recursive trees are capped at 100,000 entries / 7 MB and flag `truncated`. Files over 100 MB are unsupported.
 - jsDelivr defaults: 20 MB per file and 150 MB per GitHub repository (its data API README says 50 MB). Branch links are cached 12 hours at the CDN and 7 days in browsers. Commit links are immutable and cached for a year. HTML is served as plain text. Private repositories are not served.
 - jsDelivr's terms prohibit use as a general-purpose file or media host.
@@ -42,8 +42,8 @@ There is no AstroBucket server holding files. The bucket is the user's own Git r
 
 ## Evidence on Hand
 
-- Four real product files published in the owner's public bucket under `astrobucket/` (PNG screenshots, 777 KB to 1.4 MB).
-- Measured: 301 KB gzipped JavaScript in a single chunk before the redesign.
+- Screenshots of the app with sample files, in `docs/screenshots/`.
+- Measured on 25 December 2026: the bucket screen loads about 100 KB of compressed JavaScript, down from 301 KB. Opening a folder or a filter with 5,000 files took under 25 ms with the processor slowed 4 times.
 - No testimonials, customer names, usage counts or benchmarks exist. Do not invent any.
 
 ## Product Principles
