@@ -26,7 +26,7 @@ The screenshots show sample files.
 
 - The repo has to be **public** for links to work.
 - jsDelivr serves files up to **20 MB**, from repos up to **150 MB**. One of its documents says 50 MB, so AstroBucket warns you from there.
-- jsDelivr is for open source files. Its [terms](https://www.jsdelivr.com/terms/acceptable-use-policy-jsdelivr-net) don't allow using it as general file or media hosting.
+- jsDelivr is for open source files. Its [terms](https://www.jsdelivr.com/terms/terms-of-use) don't allow using it as general file or media hosting.
 - After you replace a file, its usual link can show the old one for up to 12 hours, or 7 days in a browser that already opened it. The permanent link is right straight away.
 
 ## Your sign-in
@@ -49,7 +49,7 @@ There is no AstroBucket server holding your files. The browser talks to GitHub d
 
 ## Run it yourself
 
-You need Node.js 22 or later.
+You need Node.js 24, or 22.22.2 or later.
 
 ```bash
 git clone https://github.com/Priyanshu0007/AstroBucket.git
