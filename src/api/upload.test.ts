@@ -12,7 +12,7 @@ let updates: { id: string; update: UploadUpdate; commits: number }[];
 
 const use = (files: Record<string, string> | null) => {
   github = createFakeGithub(files);
-  apiClient.defaults.adapter = github.adapter;
+  apiClient.transport = github.transport;
 };
 const input = (path: string, content = path): UploadInput => ({ id: path, path, file: new File([content], path.split('/').pop()!) });
 const upload = (files: UploadInput[], folder = '') =>
@@ -48,7 +48,7 @@ describe('uploadBatch', () => {
       { status: 'uploading', progress: 0 },
       { status: 'uploading', progress: 50 },
       { status: 'uploading', progress: 100 },
-      { status: 'completed' },
+      { status: 'completed', sha: github.shaOf('b.txt') },
     ]);
   });
 
@@ -100,7 +100,7 @@ describe('uploadBatch', () => {
   it('counts a file as completed when the bucket already has it', async () => {
     const result = await upload([input('a.txt', 'a')]);
     expect(result.commit?.changed).toBe(false);
-    expect(last('a.txt')).toEqual({ status: 'completed' });
+    expect(last('a.txt')).toEqual({ status: 'completed', sha: github.shaOf('a.txt') });
   });
 
   it('keeps names with spaces, # and accents, and empty and binary files', async () => {

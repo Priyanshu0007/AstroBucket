@@ -11,7 +11,7 @@ let github: FakeGithub;
 
 const use = (files: Record<string, string> | null) => {
   github = createFakeGithub(files);
-  apiClient.defaults.adapter = github.adapter;
+  apiClient.transport = github.transport;
 };
 const put = async (path: string, content: string, extra: Partial<FileChange> = {}): Promise<FileChange> => ({
   path,

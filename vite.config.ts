@@ -36,26 +36,6 @@ export default defineConfig(({ mode }) => {
                   return;
                 }
 
-                // Dev backdoor: if code starts with mock_code_, extract token and fetch profile
-                if (code.startsWith('mock_code_')) {
-                  const mockToken = code.replace('mock_code_', '');
-                  const userRes = await fetch('https://api.github.com/user', {
-                    headers: {
-                      Authorization: `Bearer ${mockToken}`,
-                      Accept: 'application/json',
-                      'User-Agent': 'AstroBucket-Dev'
-                    }
-                  });
-                  if (!userRes.ok) {
-                    throw new Error(`Failed to fetch GitHub profile: ${userRes.statusText}`);
-                  }
-                  const user = await userRes.json();
-                  res.statusCode = 200;
-                  res.setHeader('Content-Type', 'application/json');
-                  res.end(JSON.stringify({ access_token: mockToken, user }));
-                  return;
-                }
-
                 // Real exchange
                 const clientId = env.VITE_GITHUB_CLIENT_ID || env.GITHUB_CLIENT_ID;
                 const clientSecret = env.GITHUB_CLIENT_SECRET;

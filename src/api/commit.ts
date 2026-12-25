@@ -1,5 +1,7 @@
-import axios from 'axios';
+import { HttpError, messageIn } from './http';
 import { apiClient } from './client';
+import type { Options } from './client';
+import type { HttpRequest } from './http';
 import { withRetry } from './request';
 import type { RetryOptions } from './request';
 import type { GithubCredentials, GithubTreeItem } from './types';
@@ -37,8 +39,8 @@ export class ConflictError extends Error {
           ? `${first} already exists.`
           : `${paths.length} files already exist, including ${first}.`
         : one
-          ? `${first} has changed since you opened it. Refresh and try again.`
-          : `${paths.length} files have changed since you opened them, including ${first}. Refresh and try again.`,
+          ? `${first} was changed somewhere else. The newest version is here now, so check it and try again.`
+          : `${paths.length} files were changed somewhere else, including ${first}. The newest versions are here now, so check them and try again.`,
     );
     this.name = 'ConflictError';
     this.paths = paths;
@@ -52,19 +54,14 @@ export class BusyError extends Error {
   }
 }
 
-const request = <T>(creds: GithubCredentials, method: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, options: object = {}) =>
+const request = <T>(creds: GithubCredentials, method: HttpRequest['method'], path: string, options: Options = {}) =>
   apiClient
-    .request<T>({
-      method,
-      url: `/repos/${creds.owner}/${creds.repo}/${path}`,
-      headers: creds.token ? { Authorization: `Bearer ${creds.token}` } : {},
-      ...options,
-    })
+    .request<T>(method, `/repos/${creds.owner}/${creds.repo}/${path}`, { headers: creds.token ? { Authorization: `Bearer ${creds.token}` } : {}, ...options })
     .then((response) => response.data);
 
 const branchPath = (branch: string) => branch.split('/').map(encodeURIComponent).join('/');
 
-const readBranch = (creds: GithubCredentials) =>
+export const readBranch = (creds: GithubCredentials) =>
   withRetry(() =>
     request<{ object: { sha: string } }>(creds, 'GET', `git/ref/heads/${branchPath(creds.branch)}`, {
       // Browsers keep GitHub's answers for a minute, and this one has to be current.
@@ -72,13 +69,39 @@ const readBranch = (creds: GithubCredentials) =>
     }),
   ).then((ref) => ref.object.sha);
 
-const readTree = async (creds: GithubCredentials, sha: string) => {
+export const readTree = async (creds: GithubCredentials, sha: string) => {
   if (sha === EMPTY_TREE) return { items: new Map<string, GithubTreeItem>(), truncated: false };
   const tree = await withRetry(() =>
     request<{ tree: GithubTreeItem[]; truncated: boolean }>(creds, 'GET', `git/trees/${sha}`, { params: { recursive: '1' } }),
   );
   return { items: new Map(tree.tree.map((item) => [item.path, item])), truncated: tree.truncated };
 };
+
+/** One commit's files, message and parents. */
+export const readCommit = (creds: GithubCredentials, sha: string) =>
+  withRetry(() => request<{ tree: { sha: string }; parents: { sha: string }[]; message: string }>(creds, 'GET', `git/commits/${sha}`));
+
+export interface Snapshot {
+  /** Null for a repo with no commits yet, or when the list is known to be out of date. */
+  commitSha: string | null;
+  items: GithubTreeItem[];
+  /** GitHub stopped listing partway, because the bucket is so large. */
+  truncated: boolean;
+}
+
+/** Every file in the bucket now. Costs one request when nothing has changed since `known`. */
+export async function readBucket(creds: GithubCredentials, known?: Snapshot): Promise<Snapshot> {
+  let commitSha: string;
+  try {
+    commitSha = await readBranch(creds);
+  } catch (error) {
+    if (error instanceof HttpError && error.response?.status === 409) return { commitSha: null, items: [], truncated: false };
+    throw error;
+  }
+  if (known && known.commitSha === commitSha) return known;
+  const { items, truncated } = await readTree(creds, (await readCommit(creds, commitSha)).tree.sha);
+  return { commitSha, items: [...items.values()].filter((item) => item.type === 'blob' || truncated), truncated };
+}
 
 /** Stores a file's contents. Nothing in the bucket changes until a commit uses them. */
 export function createBlob(
@@ -89,10 +112,8 @@ export function createBlob(
   return withRetry(
     () =>
       request<{ sha: string }>(creds, 'POST', 'git/blobs', {
-        data: { content: contentBase64, encoding: 'base64' },
-        onUploadProgress: ({ loaded, total }: { loaded: number; total?: number }) => {
-          if (total) onProgress?.(Math.min(loaded / total, 1));
-        },
+        body: { content: contentBase64, encoding: 'base64' },
+        onSent: onProgress,
       }),
     { onWait },
   ).then((blob) => blob.sha);
@@ -103,9 +124,9 @@ export async function ensureBranch(creds: GithubCredentials): Promise<void> {
   try {
     await readBranch(creds);
   } catch (error) {
-    if (!axios.isAxiosError(error) || error.response?.status !== 409) throw error;
+    if (!(error instanceof HttpError) || error.response?.status !== 409) throw error;
     await request(creds, 'PUT', 'contents/.gitkeep', {
-      data: { message: 'Start the bucket', content: '', branch: creds.branch },
+      body: { message: 'Start the bucket', content: '', branch: creds.branch },
     });
   }
 }
@@ -158,25 +179,25 @@ async function planTree(creds: GithubCredentials, treeSha: string, changes: File
 }
 
 const isStale = (error: unknown) =>
-  axios.isAxiosError(error) && /fast.?forward/i.test((error.response?.data as { message?: string } | undefined)?.message ?? '');
+  error instanceof HttpError && /fast.?forward/i.test(messageIn(error));
 
 async function commitOnce(creds: GithubCredentials, changes: FileChange[], message: string): Promise<CommitResult> {
   for (let attempt = 1; ; attempt++) {
     const parentSha = await readBranch(creds);
-    const parent = await withRetry(() => request<{ tree: { sha: string } }>(creds, 'GET', `git/commits/${parentSha}`));
+    const parent = await readCommit(creds, parentSha);
     const entries = await planTree(creds, parent.tree.sha, changes);
     if (!entries.length) return { commitSha: parentSha, parentSha, changed: false };
 
     const base = parent.tree.sha === EMPTY_TREE ? {} : { base_tree: parent.tree.sha };
-    const tree = await withRetry(() => request<{ sha: string }>(creds, 'POST', 'git/trees', { data: { ...base, tree: entries } }));
+    const tree = await withRetry(() => request<{ sha: string }>(creds, 'POST', 'git/trees', { body: { ...base, tree: entries } }));
     const commit = await withRetry(() =>
-      request<{ sha: string }>(creds, 'POST', 'git/commits', { data: { message, tree: tree.sha, parents: [parentSha] } }),
+      request<{ sha: string }>(creds, 'POST', 'git/commits', { body: { message, tree: tree.sha, parents: [parentSha] } }),
     );
     const result = { commitSha: commit.sha, parentSha, changed: true };
 
     try {
       await withRetry(() =>
-        request(creds, 'PATCH', `git/refs/heads/${branchPath(creds.branch)}`, { data: { sha: commit.sha, force: false } }),
+        request(creds, 'PATCH', `git/refs/heads/${branchPath(creds.branch)}`, { body: { sha: commit.sha, force: false } }),
       );
       return result;
     } catch (error) {

@@ -1,0 +1,31 @@
+.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 600; text-decoration: none; min-height: 44px; }
+.brand .icon { width: 27px; height: 27px; }
+.start h1 { font-size: 34px; line-height: 1; letter-spacing: -0.026em; }
+
+.sign-in { min-height: 100dvh; background: var(--coral); color: var(--coral-ink); padding: 20px 26px 30px; display: flex; flex-direction: column; }
+.sign-in :focus-visible { outline-color: var(--coral-ink); }
+.start-words { margin: auto; width: min(400px, 100%); }
+.sign-in h1 { font-size: clamp(43px, 9vw, 64px); line-height: 0.94; letter-spacing: -0.035em; }
+.start-words > p { font-size: 18px; margin: 14px 0 26px; }
+.start-words > .say { font-size: 15px; margin-top: 0; }
+.ways { display: grid; gap: 6px; }
+.ways .pill.dark { min-height: 54px; font-size: 18px; }
+.ways .label, .ways p { margin-bottom: 6px; }
+.sign-in .field { background: #ffb29d; color: inherit; }
+.expired .pill.dark { background: var(--ink); color: var(--on-ink); }
+
+.picker { width: min(520px, 100%); height: 100dvh; margin: 0 auto; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.picker header { display: flex; align-items: center; justify-content: space-between; }
+.picker h1 { margin-top: 10px; }
+.picker .search { display: flex; align-items: center; gap: 10px; height: 50px; border-radius: 99px; background: var(--soft); padding: 0 18px; flex: none; }
+.picker .search:focus-within { outline: 3px solid var(--ink); }
+.picker .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-weight: 400; }
+.picker form { display: grid; gap: 16px; }
+.repos { flex: 1; min-height: 0; overflow: auto; margin: 0 -8px; }
+.repos > p { padding: 10px 8px; }
+.repo { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 20px; text-decoration: none; }
+.repo:hover { background: var(--soft); }
+.letter { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; flex: none; background: var(--kind); color: var(--kind-ink); font-size: 21px; font-weight: 600; }
+.repo-words { min-width: 0; display: grid; font-size: 16.5px; }
+.repo-words small { font-size: 14px; font-weight: 400; color: var(--quiet); }
+.picker > .pill.wide { flex: none; min-height: 50px; }

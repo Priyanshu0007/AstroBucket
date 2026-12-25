@@ -1,146 +1,73 @@
-# ✦ AstroBucket — Serverless GitHub-backed CDN Console
+# AstroBucket
 
-**An open-source, serverless S3-style console that allows you to manage assets inside your GitHub repositories and generate edge-cached jsDelivr CDN links instantly. A free, lightweight content delivery network backend.**
+Drop a file, get a link. AstroBucket saves files to a GitHub repo you own, and gives each one a public [jsDelivr](https://www.jsdelivr.com/) link.
 
-[![React](https://img.shields.io/badge/React-19.2-blue?style=for-the-badge&logo=react)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-8.0-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![jsDelivr](https://img.shields.io/badge/CDN-jsDelivr-E84D3D?style=for-the-badge&logo=jsdelivr&logoColor=white)](https://www.jsdelivr.com/)
+**[Open AstroBucket](https://astrobucket.vercel.app)**
 
----
+![The bucket screen: the selected file and its link on the left, every file on the right](docs/screenshots/bucket.jpg)
 
-[![Home Page](https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@main/astrobucket/astrobucket-landing.png)](#)
+## What it does
 
-*Landing Page — fluid glassmorphism design with a WebGPU-inspired aesthetic.*
+- **Links first.** The selected file's link is always on screen, one press from your clipboard, as a plain link, Markdown, HTML or CSS.
+- **Add files by dropping, pasting or choosing them.** All the files you add together become one commit, and AstroBucket checks each link before it says the link is live.
+- **Undo anything.** Uploads, moves, renames, edits and deletes are commits in your repo. Undo puts back only the files that change touched.
+- **Older versions.** Every file keeps its past versions, each with a permanent link.
+- **Preview** images, video, audio, PDF, Markdown, code, fonts, spreadsheets and Word files.
+- **Edit images:** crop, resize, rotate, flip, and convert to WebP, JPEG or PNG.
+- **Works by keyboard,** on a phone, and in light or dark.
 
----
+| Image editor | Dark | Phone |
+|---|---|---|
+| ![Cropping an image](docs/screenshots/editor.jpg) | ![The bucket screen in dark](docs/screenshots/bucket-dark.jpg) | ![One file on a phone](docs/screenshots/phone.jpg) |
 
-## 📋 Table of Contents
+The screenshots show sample files.
 
-- [Screenshots](#-screenshots)
-- [Tech Stack](#-tech-stack)
-- [Architecture Overview](#-architecture-overview)
-- [Key Features](#-key-features)
-- [Getting Started](#-getting-started)
-- [Design System](#-design-system)
+## What to know first
 
----
+- The repo has to be **public** for links to work.
+- jsDelivr serves files up to **20 MB**, from repos up to **150 MB**. One of its documents says 50 MB, so AstroBucket warns you from there.
+- jsDelivr is for open source files. Its [terms](https://www.jsdelivr.com/terms/terms-of-use) don't allow using it as general file or media hosting.
+- After you replace a file, its usual link can show the old one for up to 12 hours, or 7 days in a browser that already opened it. The permanent link is right straight away.
 
-## 📸 Screenshots
+## Your sign-in
 
-### 🚀 Storage Console
-[![Storage Console Page](https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@main/astrobucket/astrobucket-bucket-page.png)](#)
+There is no AstroBucket server holding your files. The browser talks to GitHub directly, and your sign-in is kept in that browser's `localStorage`.
 
-*S3-style File Explorer — browse, manage, and upload assets directly to your GitHub repository.*
+- **An access token** goes only to GitHub.
+- **Continue with GitHub** passes through one small function, [`api/auth/github.ts`](api/auth/github.ts), which swaps GitHub's one-time code for a token. It doesn't store anything.
 
-### 🔐 Secure Connection
-[![Login Modal Page](https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@main/astrobucket/astrobucket-login.png)](#)
+## Keyboard
 
-*OAuth Connection — securely connect your GitHub account entirely on the client side.*
+| Key | Does |
+|---|---|
+| Arrow keys, Home, End | Move between files. Hold Shift to select several |
+| Enter | Copy the link |
+| Space | Open the preview |
+| Delete | Delete, with Undo |
+| `/` | Search |
+| Cmd or Ctrl with C, A, Z | Copy the link, select all, undo |
 
-### 📊 Real-time Stats
-[![Stats Page](https://cdn.jsdelivr.net/gh/Priyanshu0007/CDN@main/astrobucket/astrobucket-stats-page.png)](#)
+## Run it yourself
 
-*File Analytics — analyze your storage usage with visual metrics and charts.*
-
----
-
-## 🛠️ Tech Stack
-
-### Core Framework
-
-| Technology | Version | Role |
-|------------|---------|------|
-| [React](https://react.dev/) | `19.2` | Core UI Library |
-| [Vite](https://vitejs.dev/) | `8.0` | Next-generation frontend tooling |
-| TypeScript | `~6.0` | Strict typing and code integrity |
-
-### Styling & Integrations
-
-| Technology | Role |
-|------------|------|
-| Vanilla CSS | Custom Glassmorphism design system |
-| GitHub API | Direct client-to-API communication for asset storage |
-| jsDelivr | Infinite bandwidth global edge-caching for assets |
-| Lucide React | Clean, consistent vector icons |
-
----
-
-## 🏗️ Architecture Overview
-
-```
-                        ┌────────────────────────────────────────┐
-                        │             React Client               │
-                        │        (Browser Local Storage)         │
-                        └───────────────────┬────────────────────┘
-                                            │
-                                100% Client-Side API Calls
-                                            ▼
-                        ┌────────────────────────────────────────┐
-                        │            GitHub REST API             │
-                        │    (Reads/Writes Commits to Repos)     │
-                        └───────────┬────────────────┬───────────┘
-                                    │                │
-            Uploads Assets          │                │ Serves Cached Links
-                                    ▼                ▼
-                        ┌───────────┴────┐   ┌───────┴───────────┐
-                        │   GitHub Repo  │──▶│    jsDelivr CDN   │
-                        │(Storage Layer) │   │ (Edge Networking) │
-                        └────────────────┘   └───────────────────┘
-```
-
-### Key Architectural Decisions
-
-- **Serverless & Local-First**: AstroBucket has no backend middleman. Your OAuth tokens are stored in `localStorage` and all API requests are made directly from your browser to GitHub.
-- **Git as a Database**: Re-purposes GitHub repositories to act as storage buckets, leveraging Git's versioning and tree structure to create a virtual filesystem.
-- **Edge Distribution**: Instantly converts GitHub raw file paths into `cdn.jsdelivr.net/gh/...` links, giving your assets enterprise-grade edge caching for free.
-
----
-
-## 🚀 Key Features
-
-- **On-Device Privacy**: Your credentials and personal access tokens never leave your browser.
-- **Instant Global CDN**: Uploaded assets are immediately served using jsDelivr edge networks. Benefit from automated CDN caching, file minification, and gzip compression.
-- **S3-Style Console**: Create subdirectories, preview assets, delete files, and drag-and-drop uploads inside an intuitive visual workspace mimicking AWS S3.
-- **Fluid Glassmorphism UI**: Beautiful, hardware-accelerated aesthetic with frosted glass panels, subtle gradients, and reactive micro-animations.
-
----
-
-## 💻 Getting Started
-
-### Prerequisites
-
-- Node.js `>= 20.0`
-- [npm](https://www.npmjs.com/) or [Bun](https://bun.sh)
-- A GitHub account (a secondary/burner account is recommended to keep your primary commit graph clean)
-
-### Installation
+You need Node.js 24, or 22.22.2 or later.
 
 ```bash
-# Clone the repository
 git clone https://github.com/Priyanshu0007/AstroBucket.git
 cd AstroBucket
-
-# Install dependencies
 npm install
-
-# Start the Vite development server
 npm run dev
 ```
 
+You can sign in with an access token straight away. For "Continue with GitHub", make a GitHub OAuth app and copy `.env.example` to `.env`.
+
+| Command | Does |
+|---|---|
+| `npm test` | Runs the tests, against a stand-in for GitHub |
+| `npm run build` | Checks types and builds |
+| `npm run lint` | Checks the code |
+
+It's built with React, TypeScript, Vite and plain CSS. [DESIGN.md](DESIGN.md) describes the look, and [PRODUCT.md](PRODUCT.md) describes what the app is for.
+
 ---
 
-## 🎨 Design System
-
-- **Glassmorphism**: Built from the ground up using custom vanilla CSS. Heavy use of `backdrop-filter: blur()`, semi-transparent backgrounds, and stark contrast text.
-- **Typography Guidelines**:
-  - Headings: `Outfit` for modern, geometric display titles.
-  - Body: `Inter` for highly readable interfaces and data displays.
-- **Theme**: Deep space dark mode (`#0f1115`) accented with vibrant primary blues (`#3b82f6`) and dynamic text gradients.
-
----
-
-**Built with ♥ by [Priyanshu Gupta](https://priyanshu0007.vercel.app)**
-
-[![GitHub](https://img.shields.io/badge/GitHub-Priyanshu0007-181717?style=flat-square&logo=github)](https://github.com/Priyanshu0007)
-[![Portfolio](https://img.shields.io/badge/Portfolio-Live-22c55e?style=flat-square&logo=vercel)](https://priyanshu0007.vercel.app)
+Made by [Priyanshu Gupta](https://priyanshu0007.vercel.app)

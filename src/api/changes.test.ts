@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { moveChanges, removeChanges } from './changes';
-import { apiClient, fetchRepoTree } from './client';
-import { commitChanges, ConflictError } from './commit';
+import { apiClient } from './client';
+import { commitChanges, ConflictError, readBucket } from './commit';
 import { resetPause } from './request';
 import type { GithubTreeItem } from './types';
 import { createFakeGithub } from '../test/fakeGithub';
@@ -11,9 +11,10 @@ const creds = { token: 't', owner: 'me', repo: 'bucket', branch: 'main' };
 let github: FakeGithub;
 let tree: GithubTreeItem[];
 
+/** The list holds files only, so anything that isn't in it is a folder. */
 const item = (path: string) => {
-  const found = tree.find((entry) => entry.path === path)!;
-  return { path, sha: found.sha, type: found.type === 'tree' ? ('dir' as const) : ('file' as const) };
+  const found = tree.find((entry) => entry.path === path);
+  return { path, sha: found?.sha ?? '', type: found ? ('file' as const) : ('dir' as const) };
 };
 
 beforeEach(async () => {
@@ -25,8 +26,8 @@ beforeEach(async () => {
     'icons/deep/c.svg': 'c',
     'icons-old/a.svg': 'old',
   });
-  apiClient.defaults.adapter = github.adapter;
-  tree = await fetchRepoTree(creds);
+  apiClient.transport = github.transport;
+  tree = (await readBucket(creds)).items;
 });
 
 describe('removeChanges', () => {
@@ -49,7 +50,7 @@ describe('removeChanges', () => {
 describe('moveChanges', () => {
   it('moves a file without downloading it', async () => {
     github.setMode('a.svg', '100755');
-    tree = await fetchRepoTree(creds);
+    tree = (await readBucket(creds)).items;
     github.requests.length = 0;
 
     await commitChanges(creds, moveChanges(tree, item('a.svg'), 'icons/a.svg'), 'Move a.svg');

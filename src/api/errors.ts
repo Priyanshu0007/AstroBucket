@@ -1,14 +1,14 @@
-import axios from 'axios';
+import { HttpError, messageIn } from './http';
 import { isRateLimit, rateLimitEnds } from './request';
 
 export const clockTime = (date: Date) => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** Says what went wrong, and what to do about it, in one plain sentence or two. */
 export function describeError(error: unknown): string {
-  if (axios.isAxiosError(error)) {
+  if (error instanceof HttpError) {
     if (!error.response) return "Couldn't reach GitHub. Check your connection and try again.";
     const { status } = error.response;
-    const message = (error.response.data as { message?: string } | undefined)?.message ?? '';
+    const message = messageIn(error);
 
     if (isRateLimit(error)) {
       const ends = rateLimitEnds(error);

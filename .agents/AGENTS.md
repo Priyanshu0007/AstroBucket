@@ -1,29 +1,29 @@
-# Project Guidelines: AstroBucket
+# Working on AstroBucket
 
-## 🏗️ Architecture & Core Philosophy
-- **Serverless & Local-First:** AstroBucket is a 100% client-side React application. There is NO backend server. All logic and API calls must be executed within the browser.
-- **GitHub API Integration:** The app communicates directly with the GitHub REST API from the client to read/write commits and manage files, treating repositories as a virtual filesystem.
-- **Edge CDN:** Uploaded assets are served instantly using the jsDelivr CDN (`cdn.jsdelivr.net/gh/...`).
-- **Security & Privacy:** Authentication tokens (like GitHub PATs) must only be stored in `localStorage`. Never transmit credentials to any third-party servers.
+Read [PRODUCT.md](../PRODUCT.md) for what the app is for, and [DESIGN.md](../DESIGN.md) before changing how anything looks.
 
-## 💻 Technology Stack
-- **Core:** React 19.2 + Vite 8.0.
-- **Language:** TypeScript (~6.0). Use strict typing for all components and API responses.
-- **Data Fetching:** Use `@tanstack/react-query` combined with `axios` or `fetch`.
-- **Icons:** Use `lucide-react` for consistent vector icons.
+## How it works
 
-## 🎨 Design System & Styling Rules
-- **CSS Strategy:** Use **Vanilla CSS** for all styling. Do not use or configure Tailwind CSS unless explicitly asked.
-- **Glassmorphism Aesthetic:** Designs must feel fluid and hardware-accelerated. Make heavy use of `backdrop-filter: blur()`, semi-transparent backgrounds with borders, and stark contrast text to create a frosted glass effect.
-- **Theme Palette:** 
-  - Backgrounds: Deep space dark mode (e.g., `#0f1115`).
-  - Accents: Vibrant primary blues (e.g., `#3b82f6`).
-  - Incorporate dynamic text gradients and subtle hover micro-animations.
-- **Typography:**
-  - Headings: `Outfit` (for modern, geometric display titles).
-  - Body: `Inter` (for highly readable interfaces and tabular data displays).
+- The app runs in the browser and talks to the GitHub API directly. A bucket is a repo, a file is a file, and every change is one commit.
+- The only server code is `api/auth/github.ts`, which swaps GitHub's sign-in code for a token.
+- Tokens stay in `localStorage`. Never send one anywhere but GitHub.
 
-## ✍️ Code Best Practices
-- **Modularity:** Keep React components highly cohesive and focused.
-- **Error Handling:** Ensure graceful fallbacks for GitHub API rate limits, network failures, or invalid authentication states.
-- **Client-Side Processing:** Since there is no backend, all file processing (like parsing zips with `jszip` or parsing documents) must remain efficient to prevent blocking the main browser thread.
+## Where things are
+
+| Folder | Holds |
+|---|---|
+| `src/api` | Talking to GitHub: requests, commits, uploads, error messages |
+| `src/data` | The file list, links, undo, history, thumbnails, sign-in and settings |
+| `src/bucket`, `src/upload`, `src/history`, `src/preview`, `src/editor`, `src/start`, `src/landing` | One folder for each part of the screen |
+| `src/ui` | Pieces shared by the screens |
+| `src/styles` | `tokens.css` and `base.css` are shared. The others belong to one part |
+| `src/test/fakeGithub.ts` | A stand-in for GitHub, for tests |
+
+## Rules
+
+- **One action is one commit.** Make changes with `useBucketActions().change`, which also gives Undo. Pass `expected` for each file, so a newer version is never overwritten.
+- **Never run what is inside a file.** Markdown goes through `src/lib/safeHtml.ts`, Word files show in a sandboxed frame, and SVGs are only shown as `data:` images.
+- **Keep the first load under 110 KB** of compressed JavaScript. Previews, the editor, history and ZIP load when they're used.
+- **Lists must stay quick with 5,000 files.** Only the rows on screen are drawn.
+- Plain CSS, no Tailwind. Exact versions in `package.json`.
+- `npm test`, `npm run lint` and `npm run build` must pass.

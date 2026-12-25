@@ -12,21 +12,11 @@ interface VercelResponse extends ServerResponse {
   json(body: Record<string, string | number | boolean | object | null | undefined>): void;
 }
 
+interface GithubUser {
+  login: string;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Set CORS headers
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization'
-  );
-
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
-
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method Not Allowed' });
     return;
@@ -36,27 +26,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { code } = req.body;
     if (!code) {
       res.status(400).json({ error: 'Code parameter is required' });
-      return;
-    }
-
-    // Dev backdoor: if code starts with mock_code_, extract token and fetch profile
-    if (code.startsWith('mock_code_')) {
-      const mockToken = code.replace('mock_code_', '');
-      
-      const userRes = await fetch('https://api.github.com/user', {
-        headers: {
-          Authorization: `Bearer ${mockToken}`,
-          Accept: 'application/json',
-          'User-Agent': 'AstroBucket-Dev'
-        }
-      });
-      
-      if (!userRes.ok) {
-        throw new Error(`GitHub token verification failed: ${userRes.statusText}`);
-      }
-      
-      const user = await userRes.json();
-      res.status(200).json({ access_token: mockToken, user });
       return;
     }
 
@@ -105,7 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       throw new Error('Failed to retrieve user profile from GitHub API');
     }
 
-    const user = await userRes.json();
+    const user = await userRes.json() as GithubUser;
     res.status(200).json({ access_token: accessToken || '', user });
     return;
   } catch (err) {
