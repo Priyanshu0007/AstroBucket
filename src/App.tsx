@@ -4,6 +4,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { FileExplorer } from './components/FileExplorer';
 import { RefreshCw } from 'lucide-react';
 import axios from 'axios';
+import { finishSignIn } from './data/oauth';
 
 export interface GithubSession {
   token: string;
@@ -24,13 +25,13 @@ function App() {
 
   // 1. Detect OAuth redirect callback code (?code=...) on mount
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
+    const answer = finishSignIn(window.location.search);
+    // Clean up URL query parameters instantly
+    if (answer) window.history.replaceState({}, document.title, window.location.pathname);
+    if (answer && 'problem' in answer) setAuthError(answer.problem);
 
-    if (code) {
-      // Clean up URL query parameters instantly
-      window.history.replaceState({}, document.title, window.location.pathname);
-      
+    if (answer && 'code' in answer) {
+      const { code } = answer;
       const exchangeCode = async () => {
         setLoadingSession(true);
         setAuthError(null);

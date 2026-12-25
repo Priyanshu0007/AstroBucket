@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Key, Save, X, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { AstroBucketLogo } from './AstroBucketLogo';
 import { fetchUserProfile } from '../api/client';
+import { startSignIn } from '../data/oauth';
 import { environmentConfig } from '../config/environmentConfig';
 import { GithubIcon } from './GithubIcon';
 
@@ -37,8 +38,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
 
     // Redirect to GitHub authorize page
-    const scope = encodeURIComponent('repo read:user');
-    window.location.href = `https://github.com/login/oauth/authorize?client_id=${clientId}&scope=${scope}&redirect_uri=${encodeURIComponent(redirectUri)}`;
+    window.location.href = startSignIn(clientId, redirectUri);
   };
 
   // Trigger manual local development fallback flow
