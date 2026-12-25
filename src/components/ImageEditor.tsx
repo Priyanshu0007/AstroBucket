@@ -2,7 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { GithubFile } from '../api/types';
 import type { GithubSession } from '../App';
 import type { AttachedRepo } from './FileExplorer/types';
-import { uploadFile, deleteFile, apiClient } from '../api/client';
+import { commitChanges, createBlob } from '../api/commit';
+import type { FileChange } from '../api/commit';
+import { describeError } from '../api/errors';
+import { commitMessage as commitText } from '../api/messages';
 import { ImageEditorCanvas } from './ImageEditorCanvas';
 import { ImageEditorSidebar } from './ImageEditorSidebar';
 import { changeExtension, drawTransformedImage, calculateNewCropBox, drawToCanvas } from './ImageEditorUtils';
@@ -15,7 +18,6 @@ interface ImageEditorProps {
   session: GithubSession;
   activeRepo: AttachedRepo;
   objectUrl: string;
-  files: GithubFile[];
   onExitEditor: () => void;
   onClose: () => void;
   onFileModified?: () => void;
@@ -26,7 +28,6 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
   session,
   activeRepo,
   objectUrl,
-  files,
   onExitEditor,
   onClose,
   onFileModified
@@ -345,35 +346,15 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
                   branch: activeRepo.branch
                 };
                 
-                let existingSha: string | undefined = undefined;
                 const cleanTargetPath = targetPath.trim().replace(/^\//, '');
-                
-                try {
-                  const metaRes = await apiClient.get(`/repos/${creds.owner}/${creds.repo}/contents/${cleanTargetPath}`, {
-                    params: { ref: creds.branch },
-                    headers: {
-                      Authorization: `Bearer ${creds.token}`
-                    }
-                  });
-                  existingSha = metaRes.data.sha;
-                } catch {
-                  const matchedFile = files.find(f => f.path === cleanTargetPath);
-                  if (matchedFile) {
-                    existingSha = matchedFile.sha;
-                  } else if (cleanTargetPath === file.path) {
-                    existingSha = file.sha;
-                  }
-                }
-                
                 const msg = commitMessage.trim() || `Optimize and edit image: ${file.name}`;
-                
-                await uploadFile(creds, cleanTargetPath, base64data, msg, existingSha);
-                
-                const isPathChanged = cleanTargetPath !== file.path;
-                if (isPathChanged && deleteOriginalOnFormatChange) {
-                  await deleteFile(creds, file.path, file.sha, `Delete original file after conversion: ${file.name}`);
+
+                const changes: FileChange[] = [{ path: cleanTargetPath, blobSha: await createBlob(creds, base64data) }];
+                if (cleanTargetPath !== file.path && deleteOriginalOnFormatChange) {
+                  changes.push({ path: file.path, blobSha: null, expected: file.sha });
                 }
-                
+                await commitChanges(creds, changes, commitText('edit', msg));
+
                 setSaving(false);
                 onExitEditor();
                 
@@ -385,7 +366,7 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
               } catch (innerErr) {
                 console.error(innerErr);
                 setSaving(false);
-                setSavingError(innerErr instanceof Error ? innerErr.message : 'Error occurred while saving file contents');
+                setSavingError(describeError(innerErr));
               }
             };
             reader.onerror = () => {

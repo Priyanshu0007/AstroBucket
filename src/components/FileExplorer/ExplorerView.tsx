@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import type { GithubFile, GithubTreeItem } from '../../api/types';
 import type { GithubSession } from '../../App';
 import type { AttachedRepo } from './types';
@@ -30,7 +29,11 @@ import { Breadcrumbs } from './Breadcrumbs';
 import { UploadZone } from './UploadZone';
 import { FolderCreationModal } from './FolderCreationModal';
 import { ExplorerContextMenu } from './ExplorerContextMenu';
-import { getCdnUrl, fetchFileRaw, uploadFile, deleteFile, fileToBase64 } from '../../api/client';
+import { getCdnUrl } from '../../api/client';
+import { moveChanges } from '../../api/changes';
+import { describeError } from '../../api/errors';
+import { useCommitChanges } from '../../api/hooks';
+import { commitMessage } from '../../api/messages';
 
 interface ExplorerViewProps {
   session: GithubSession;
@@ -51,7 +54,6 @@ interface ExplorerViewProps {
   repoTree?: GithubTreeItem[];
   onBatchDelete?: (items: GithubFile[]) => Promise<void>;
   onBatchDownload?: (items: GithubFile[]) => Promise<void>;
-  onRefresh?: () => void;
   isPrivate?: boolean;
 }
 
@@ -74,10 +76,9 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
   repoTree = [],
   onBatchDelete,
   onBatchDownload,
-  onRefresh,
   isPrivate = false
 }) => {
-  const queryClient = useQueryClient();
+  const commitMutation = useCommitChanges();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; file: GithubFile } | null>(null);
@@ -315,10 +316,8 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
 
     if (!draggedFile) return;
 
-    const resolvedFile = 'type' in draggedFile ? draggedFile : mapTreeItemToFile(draggedFile);
-
     let finalPath = newPath;
-    let existingSha: string | undefined = undefined;
+    let overwrite = false;
 
     // Handle Name Collisions
     const existingItem = repoTree.find(t => t.path === newPath);
@@ -327,7 +326,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
         `A file named "${fileName}" already exists in "${targetFolder.name}".\n\nClick OK to OVERWRITE the existing file.\nClick Cancel to RENAME the moved file automatically.`
       );
       if (choice) {
-        existingSha = existingItem.sha;
+        overwrite = true;
       } else {
         const extIndex = fileName.lastIndexOf('.');
         const namePart = extIndex !== -1 ? fileName.substring(0, extIndex) : fileName;
@@ -358,25 +357,14 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
         branch: activeRepo.branch
       };
 
-      // Move Sequence: Read -> Write -> Delete
-      const blob = await fetchFileRaw(creds, oldPath);
-      const base64 = await fileToBase64(new File([blob], fileName));
-      await uploadFile(creds, finalPath, base64, `Move ${fileName} to ${targetFolder.path}`, existingSha);
-      await deleteFile(creds, oldPath, resolvedFile.sha, `Delete original after move`);
-
-      // Wait 600ms for GitHub API index update replication
-      await new Promise(resolve => setTimeout(resolve, 600));
-
-      // Invalidate queries to refresh caching layer
-      queryClient.invalidateQueries({
-        queryKey: ['repoContents', session.owner, activeRepo.repo, activeRepo.branch],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['repoTree', session.owner, activeRepo.repo, activeRepo.branch],
+      await commitMutation.mutateAsync({
+        creds,
+        changes: moveChanges(repoTree, { path: oldPath, sha: draggedFile.sha, type: 'file' }, finalPath, overwrite),
+        message: commitMessage('move', `Move ${fileName} to ${targetFolder.path}`)
       });
     } catch (err) {
       console.error(err);
-      alert(`Failed to move file: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      alert(`Nothing was moved. ${describeError(err)}`);
     } finally {
       setMovingItems(prev => {
         const copy = { ...prev };
@@ -384,9 +372,6 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
         delete copy[targetFolder.path];
         return copy;
       });
-      if (onRefresh) {
-        onRefresh();
-      }
     }
   };
 

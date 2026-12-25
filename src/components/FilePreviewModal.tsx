@@ -389,7 +389,6 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
           session={session}
           activeRepo={activeRepo}
           objectUrl={objectUrl}
-          files={files}
           onExitEditor={() => setIsEditing(false)}
           onClose={onClose}
           onFileModified={onFileModified}
